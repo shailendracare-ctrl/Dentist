@@ -117,6 +117,11 @@ public class CaseTests
         var staffUrl = $"/Staff/Case/{code}";
         await coordinator.UploadAsync(staffUrl + "?handler=Upload&consent=true", "", "scan.pdf", Pdf, staffUrl);
         var id = await app.DbAsync(async db => (await db.CaseReports.SingleAsync()).Id);
+        Assert.Contains("Reports received", await patient.HtmlAsync(url));
+        Assert.Contains("Reports received", await coordinator.HtmlAsync("/Staff"));
+        // Asking again waits for a new file.
+        await coordinator.PostAsync(staffUrl + "?handler=RequestReports", new(), staffUrl);
+        Assert.Contains("Awaiting reports", await patient.HtmlAsync(url));
 
         Assert.Equal(HttpStatusCode.OK, (await patient.GetAsync($"/reports/{id}")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await coordinator.GetAsync($"/reports/{id}")).StatusCode);

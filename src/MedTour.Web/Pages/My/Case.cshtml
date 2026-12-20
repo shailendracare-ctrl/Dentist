@@ -7,9 +7,10 @@
 <h1>Application @c.Code</h1>
 <div asp-validation-summary="All"></div>
 <div class="card">
-    <p><span class="tag">@CaseService.Label(c.State)</span></p>
+    <p><span class="tag">@CaseService.Status(c)</span></p>
     <p>@(c.State switch
         {
+            _ when CaseService.ReportsReceived(c) => $"We have your reports. A coordinator will review them and reply within {Model.ReplyHours} hours.",
             CaseState.NewEnquiry => $"A coordinator is reading your enquiry and will reply within {Model.ReplyHours} hours.",
             CaseState.AwaitingReports => "Please upload your medical reports below.",
             _ => "This application is closed. Send a message if you want it reopened.",

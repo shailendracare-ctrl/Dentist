@@ -12,7 +12,7 @@
                 <td><a asp-page="/Staff/Case" asp-route-code="@c.Code">@c.Code</a></td>
                 <td>@c.Name<div class="mut">@c.Country</div></td>
                 <td>@c.Condition</td>
-                <td>@CaseService.Label(c.State)</td>
+                <td>@CaseService.Status(c)</td>
                 <td>
                     @if (row.Unread > 0) { <span class="tag">@row.Unread unread</span> }
                     @if (row.Overdue) { <span class="tag late">Overdue</span> }

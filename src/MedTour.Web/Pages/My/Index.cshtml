@@ -7,7 +7,7 @@
     var unread = c.Messages.Count(m => !m.FromPatient && !m.Internal && m.ReadAt is null);
     <div class="card">
         <h2><a asp-page="/My/Case" asp-route-code="@c.Code">@c.Code</a></h2>
-        <p>@c.Condition &middot; <span class="tag">@CaseService.Label(c.State)</span>
+        <p>@c.Condition &middot; <span class="tag">@CaseService.Status(c)</span>
             @if (unread > 0) { <span class="tag">@unread new</span> }</p>
     </div>
 }

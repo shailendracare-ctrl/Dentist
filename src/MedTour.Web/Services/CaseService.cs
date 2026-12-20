@@ -10,6 +10,7 @@ public class CaseService(AppDb db, UserManager<AppUser> users, Accounts accounts
     IEmailSender email, AuditLog audit, TimeProvider time)
 {
     public const int MaxMessageLength = 4000;
+    private const string ReportsRequested = "Reports requested";
     // No 0/O or 1/I/L, so an ID read out on the phone is not mistaken.
     private const string CodeLetters = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
 
@@ -100,7 +101,7 @@ public class CaseService(AppDb db, UserManager<AppUser> users, Accounts accounts
     public async Task RequestReportsAsync(PatientCase c, string byName, string baseUrl)
     {
         if (c.State != CaseState.NewEnquiry) throw new RuleException("Reports can be requested from a new enquiry only.");
-        await ChangeAsync(c, CaseState.AwaitingReports, "Reports requested", byName);
+        await ChangeAsync(c, CaseState.AwaitingReports, ReportsRequested, byName);
         await AddMessageAsync(c, "Please upload your medical reports on this page.", fromPatient: false, note: false, byName, baseUrl);
     }
 
@@ -134,6 +135,17 @@ public class CaseService(AppDb db, UserManager<AppUser> users, Accounts accounts
         _ => "Closed",
     };
 
+    /// <summary>Files have arrived (since the last request for them) and nothing further has happened yet.</summary>
+    public static bool ReportsReceived(PatientCase c)
+    {
+        if (c.State == CaseState.Closed) return false;
+        var asked = c.Events.LastOrDefault(e => e.Note == ReportsRequested)?.At;
+        return c.Reports.Any(r => asked is null || r.UploadedAt >= asked);
+    }
+
+    /// <summary>The status to show for an application.</summary>
+    public static string Status(PatientCase c) => ReportsReceived(c) ? "Reports received" : Label(c.State);
+
     /// <summary>Since when the patient has been waiting for an answer, or null if nobody is waiting.</summary>
     public static DateTimeOffset? WaitingSince(PatientCase c)
     {
@@ -141,6 +153,8 @@ public class CaseService(AppDb db, UserManager<AppUser> users, Accounts accounts
         var spoken = c.Messages.Where(m => !m.Internal).OrderBy(m => m.Id).ToList();
         var answered = spoken.FindLastIndex(m => !m.FromPatient);
         if (answered < 0) return c.CreatedAt;
-        return answered + 1 < spoken.Count ? spoken[answered + 1].At : null;
+        DateTimeOffset? message = answered + 1 < spoken.Count ? spoken[answered + 1].At : null;
+        var upload = c.Reports.Where(r => r.UploadedAt > spoken[answered].At).Min(r => (DateTimeOffset?)r.UploadedAt);
+        return upload is null || message < upload ? message : upload;
     }
 }
