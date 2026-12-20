@@ -55,6 +55,7 @@ public class CaseService(AppDb db, UserManager<AppUser> users, Accounts accounts
             .Include(c => c.Shortlist).ThenInclude(e => e.Doctor).ThenInclude(d => d.User)
             .Include(c => c.Shortlist).ThenInclude(e => e.Doctor).ThenInclude(d => d.Clinics)
             .Include(c => c.Shortlist).ThenInclude(e => e.Messages)
+            .Include(c => c.Calls)
             .Include(c => c.Messages).Include(c => c.Reports).Include(c => c.Events).AsSplitQuery();
 
     /// <summary>A message or, for staff only, an internal note.</summary>
@@ -140,6 +141,8 @@ public class CaseService(AppDb db, UserManager<AppUser> users, Accounts accounts
         CaseState.OptionsPresented => "Options presented",
         CaseState.AwaitingConsultFee => "Awaiting consult fee",
         CaseState.DoctorChosen => "Doctor chosen",
+        CaseState.ConsultScheduled => "Video call booked",
+        CaseState.ConsultDone => "Video call done",
         _ => "Closed",
     };
 

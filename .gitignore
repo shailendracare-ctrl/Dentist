@@ -1,5 +1,6 @@
 bin/
 obj/
 **/App_Data/
+node_modules/
 docs/*.pptx
 docs/*.pdf

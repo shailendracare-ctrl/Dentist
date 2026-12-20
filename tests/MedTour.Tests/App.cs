@@ -39,6 +39,9 @@ public sealed class App : WebApplicationFactory<Program>
             services.RemoveAll<DbContextOptions<AppDb>>();
             services.RemoveAll<IDbContextOptionsConfiguration<AppDb>>();
             services.AddDbContext<AppDb>(o => o.UseSqlite(_connection));
+            // Never the real calling service from a test.
+            services.RemoveAll<ICommsTokens>();
+            services.AddSingleton<ICommsTokens, FakeTokens>();
         });
     }
 
@@ -103,4 +106,9 @@ public sealed class Browser(HttpClient http)
         var second = await PostAsync("/Account/Code", new() { ["code"] = app.LatestCode(email) });
         Assert.Equal(HttpStatusCode.Redirect, second.StatusCode);
     }
+}
+
+public sealed class FakeTokens : ICommsTokens
+{
+    public Task<CommsAccess> IssueAsync(string? userId) => Task.FromResult(new CommsAccess(userId ?? "fake-user", "fake-token"));
 }

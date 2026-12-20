@@ -16,6 +16,8 @@ public class AppUser : IdentityUser
 {
     public string FullName { get; set; } = "";
     public bool Disabled { get; set; }
+    /// <summary>This person's identity in Azure Communication Services, created at their first call.</summary>
+    public string? CommsUserId { get; set; }
 }
 
 public enum DoctorStatus { Registered, UnderReview, Approved, MoreNeeded, Rejected, Suspended }
@@ -34,6 +36,9 @@ public class DoctorProfile
     public string Qualifications { get; set; } = "";
     public string Bio { get; set; } = "";
     public DoctorStatus Status { get; set; }
+    /// <summary>The zone the weekly call hours are written in (IANA name).</summary>
+    public string TimeZone { get; set; } = "";
+    public List<CallHours> CallHours { get; set; } = [];
     public List<Clinic> Clinics { get; set; } = [];
     public List<DoctorDocument> Documents { get; set; } = [];
     public List<DoctorReview> Reviews { get; set; } = [];
@@ -133,4 +138,14 @@ public class Treatment
     public string? PhotoStoredName { get; set; }
     public string? PhotoContentType { get; set; }
     public bool Published { get; set; } = true;
+}
+
+/// <summary>A weekly period, in the doctor's own time zone, when video calls can be booked.</summary>
+public class CallHours
+{
+    public int Id { get; set; }
+    public int DoctorProfileId { get; set; }
+    public DayOfWeek Day { get; set; }
+    public TimeOnly From { get; set; }
+    public TimeOnly To { get; set; }
 }

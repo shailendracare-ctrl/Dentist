@@ -42,4 +42,17 @@ and internal notes, medical report uploads with consent, coordinator case inbox,
 Consent to share a case, shortlist with reasons, doctor opinions, quotes and call fees, private doctor and
 coordinator messages, options shown to the patient, the patient's choice, manual fee confirmation.
 
-Video calls, online payments and bookings come later.
+Video call scheduling: doctors' weekly hours, time zones, the patient's preferred times, booking, notes,
+email invitations and reminders, WhatsApp message buttons for the coordinator.
+
+Live video calls in the browser (Azure Communication Services, same resource and key as email).
+
+Online payments and bookings come later.
+
+## Video room script
+
+`wwwroot/call.bundle.js` is committed, so running the app needs no Node. After changing `client/call.js`:
+
+    cd src/MedTour.Web/client
+    npm ci
+    npm run build

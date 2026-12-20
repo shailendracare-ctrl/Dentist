@@ -1,0 +1,14 @@
+{
+  "name": "medtour-call",
+  "private": true,
+  "scripts": {
+    "build": "esbuild call.js --bundle --minify --format=iife --target=es2020 --legal-comments=linked --outfile=../wwwroot/call.bundle.js"
+  },
+  "dependencies": {
+    "@azure/communication-calling": "2.0.0",
+    "@azure/communication-common": "2.5.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

@@ -74,6 +74,9 @@ builder.Services.AddSingleton<IEmailSender>(s =>
     var azure = new AzureEmailSender(emailKey!, emailFrom!, s.GetRequiredService<ILogger<AzureEmailSender>>());
     return builder.Environment.IsDevelopment() ? new DemoAwareEmailSender(outbox, azure) : azure;
 });
+// Video uses the same Communication Services resource as email, unless a separate key is given.
+var commsKey = config["Communication:ConnectionString"] is { Length: > 0 } own ? own : emailKey;
+if (!string.IsNullOrWhiteSpace(commsKey)) builder.Services.AddSingleton<ICommsTokens>(new AzureCommsTokens(commsKey));
 builder.Services.AddSingleton<DocumentStore>();
 builder.Services.AddScoped<BusinessSettings>();
 builder.Services.AddScoped<SignInCodes>();
@@ -84,6 +87,8 @@ builder.Services.AddScoped<Accounts>();
 builder.Services.AddScoped<DoctorService>();
 builder.Services.AddScoped<CaseService>();
 builder.Services.AddScoped<ShortlistService>();
+builder.Services.AddScoped<CallService>();
+builder.Services.AddHostedService<CallReminders>();
 
 var app = builder.Build();
 
@@ -105,7 +110,12 @@ app.Use(async (http, next) =>
     h.XContentTypeOptions = "nosniff";
     h.XFrameOptions = "DENY";
     // The one inline style allowed is "display:none", which ASP.NET's validation summary writes.
-    h.ContentSecurityPolicy = "default-src 'self'; style-src 'self' 'unsafe-hashes' 'sha256-aqNNdDLnnrDOnTNdkJpYlAxKVJtLt9CtFLklmInuUAE='; frame-ancestors 'none'";
+    // The video room alone talks to Microsoft's calling service and styles its video elements.
+    h.ContentSecurityPolicy = http.Request.Path.StartsWithSegments("/Calls")
+        ? "default-src 'self'; connect-src 'self' https://*.skype.com wss://*.skype.com https://*.microsoft.com wss://*.microsoft.com " +
+          "https://*.azure.com wss://*.azure.com https://*.azure.net https://*.office.com wss://*.office.com; " +
+          "style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; worker-src 'self' blob:; frame-ancestors 'none'"
+        : "default-src 'self'; style-src 'self' 'unsafe-hashes' 'sha256-aqNNdDLnnrDOnTNdkJpYlAxKVJtLt9CtFLklmInuUAE='; frame-ancestors 'none'";
     h["Referrer-Policy"] = "no-referrer";
     await next();
 });

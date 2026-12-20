@@ -102,7 +102,7 @@
             <button>Confirm fee received</button>
         </form>
     }
-    @if (c.State is CaseState.OptionsPresented or CaseState.AwaitingConsultFee or CaseState.DoctorChosen)
+    @if (c.State is CaseState.OptionsPresented or CaseState.AwaitingConsultFee or CaseState.DoctorChosen or CaseState.ConsultScheduled)
     {
         <form method="post" asp-page-handler="Back" class="row item">
             <label>Reason for going back a step<input name="reason" maxlength="300" required /></label>
@@ -110,6 +110,67 @@
         </form>
     }
 </div>
+@if (c.Calls.Count > 0 || CallService.CanBook(c))
+{
+    var chosen = ShortlistService.Chosen(c);
+    <div class="card">
+        <h2>Video calls</h2>
+        @foreach (var call in c.Calls.OrderBy(x => x.StartsAt))
+        {
+            var doctor = c.Shortlist.FirstOrDefault(x => x.DoctorProfileId == call.DoctorProfileId)?.Doctor;
+            var invite = $"MedTour application {c.Code}: video call on ";
+            var toPatient = CallService.WhatsAppLink(c.Phone, invite + TimeZones.Show(call.StartsAt, c.TimeZone) + $". {Model.Site}/My/Case/{c.Code}");
+            var toDoctor = CallService.WhatsAppLink(doctor?.User.PhoneNumber, invite + TimeZones.Show(call.StartsAt, doctor?.TimeZone) + $". {Model.Site}/Doctor/Case/{c.Code}");
+            <div class="item">
+                <p><strong>@CallService.Label(call.Purpose)</strong> · @call.Status · @doctor?.User.FullName<br />
+                    Patient: @TimeZones.Show(call.StartsAt, c.TimeZone)<br />Doctor: @TimeZones.Show(call.StartsAt, doctor?.TimeZone)</p>
+                @if (call.Status == CallStatus.Scheduled)
+                {
+                    <p><a asp-page="/Calls/Join" asp-route-id="@call.Id">Join</a>
+                        @if (toPatient is not null) { <a href="@toPatient" target="_blank" rel="noopener noreferrer">· WhatsApp the patient</a> }
+                        @if (toDoctor is not null) { <a href="@toDoctor" target="_blank" rel="noopener noreferrer">· WhatsApp the doctor</a> }
+                    </p>
+                }
+                <form method="post" asp-page-handler="FinishCall" asp-route-callId="@call.Id">
+                    <label>Notes and outcome (the patient cannot see these)<textarea name="notes" rows="2" maxlength="@CaseService.MaxMessageLength">@call.Notes</textarea></label>
+                    <div class="row">
+                        <label>What happened<select name="status">
+                            @foreach (var s in Enum.GetValues<CallStatus>().Where(s => s != CallStatus.Scheduled && (call.Status == CallStatus.Scheduled || s == call.Status)))
+                            {
+                                <option value="@s">@s</option>
+                            }
+                        </select></label>
+                        <button class="alt">Save</button>
+                    </div>
+                </form>
+            </div>
+        }
+        @if (CallService.CanBook(c))
+        {
+            <form method="post" asp-page-handler="Book" class="item">
+                <div class="row">
+                    <label>Purpose<select name="purpose">
+                        @foreach (var p in Enum.GetValues<CallPurpose>()) { <option value="@p">@CallService.Label(p)</option> }
+                    </select></label>
+                    <label>Doctor's free times<select name="slot">
+                        <option value="">Choose</option>
+                        @foreach (var t in CallService.Requested(c).Where(Model.Slots.Contains))
+                        {
+                            <option value="@t.ToString("o")">Patient asked: @TimeZones.Show(t, c.TimeZone)</option>
+                        }
+                        @foreach (var t in Model.Slots.Take(40)) { <option value="@t.ToString("o")">@TimeZones.Show(t, chosen!.Doctor.TimeZone)</option> }
+                    </select></label>
+                </div>
+                <div class="row">
+                    <label>Or type another time<input type="datetime-local" name="local" /></label>
+                    <label>in this time zone<partial name="_Zone" model='("zone", "")' /></label>
+                </div>
+                <button>Book call</button>
+            </form>
+        }
+    </div>
+    <script src="~/zone.js" asp-append-version="true" defer></script>
+}
 <div class="card">
     <h2>Enquiry</h2>
     <table>

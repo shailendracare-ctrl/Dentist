@@ -123,11 +123,12 @@ public class ShortlistService(AppDb db, BusinessSettings settings, IEmailSender 
         var to = c.State switch
         {
             CaseState.OptionsPresented => CaseState.DoctorReview,
-            CaseState.AwaitingConsultFee or CaseState.DoctorChosen => CaseState.OptionsPresented,
+            CaseState.AwaitingConsultFee or CaseState.DoctorChosen or CaseState.ConsultScheduled => CaseState.OptionsPresented,
             _ => throw new RuleException("There is no step to go back to."),
         };
         var note = reason.Trim() + (c.FeePaidAt is null ? "" : " (consult fee was paid: refund it)");
         c.ChosenEntryId = null;
+        foreach (var call in c.Calls.Where(x => x.Status == CallStatus.Scheduled)) call.Status = CallStatus.Cancelled;
         c.FeePaidAt = null;
         await MoveAsync(c, to, note, byName);
     }

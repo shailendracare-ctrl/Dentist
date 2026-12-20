@@ -1,7 +1,7 @@
 namespace MedTour.Web.Data;
 
 /// <summary>Where an application is. Stored as a number: add new states at the end only.</summary>
-public enum CaseState { NewEnquiry, AwaitingReports, Closed, DoctorReview, OptionsPresented, AwaitingConsultFee, DoctorChosen }
+public enum CaseState { NewEnquiry, AwaitingReports, Closed, DoctorReview, OptionsPresented, AwaitingConsultFee, DoctorChosen, ConsultScheduled, ConsultDone }
 
 /// <summary>One application: the enquiry as submitted, and everything recorded against its ID since.</summary>
 public class PatientCase
@@ -46,6 +46,11 @@ public class PatientCase
     public int? ChosenEntryId { get; set; }
     public DateTimeOffset? FeePaidAt { get; set; }
 
+    /// <summary>The patient's time zone (IANA name), confirmed by them when they pick call times.</summary>
+    public string TimeZone { get; set; } = "";
+    /// <summary>Call times the patient asked for: UTC instants, separated by semicolons.</summary>
+    public string RequestedTimes { get; set; } = "";
+    public List<VideoCall> Calls { get; set; } = [];
     public List<ShortlistEntry> Shortlist { get; set; } = [];
     public List<CaseMessage> Messages { get; set; } = [];
     public List<CaseReport> Reports { get; set; } = [];
@@ -119,4 +124,27 @@ public class DoctorMessage
     public string Body { get; set; } = "";
     public DateTimeOffset At { get; set; }
     public DateTimeOffset? ReadAt { get; set; }
+}
+
+public enum CallPurpose { FirstConsult, FurtherConsult, BeforeTravel, FollowUp }
+public enum CallStatus { Scheduled, Done, Missed, Cancelled }
+
+/// <summary>One video call on an application. The time is one exact moment; each person sees it in their zone.</summary>
+public class VideoCall
+{
+    public int Id { get; set; }
+    public int PatientCaseId { get; set; }
+    public PatientCase Case { get; set; } = null!;
+    public int DoctorProfileId { get; set; }
+    public DoctorProfile Doctor { get; set; } = null!;
+    public CallPurpose Purpose { get; set; }
+    public DateTimeOffset StartsAt { get; set; }
+    public int Minutes { get; set; }
+    public CallStatus Status { get; set; }
+    /// <summary>The room everyone joins.</summary>
+    public Guid RoomId { get; set; }
+    /// <summary>Seen by the coordinator and the doctor, never the patient.</summary>
+    public string Notes { get; set; } = "";
+    public DateTimeOffset? DayReminderAt { get; set; }
+    public DateTimeOffset? HourReminderAt { get; set; }
 }

@@ -45,6 +45,9 @@ namespace MedTour.Web.Data.Migrations
                     b.Property<int>("AccessFailedCount")
                         .HasColumnType("int");
 
+                    b.Property<string>("CommsUserId")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("ConcurrencyStamp")
                         .IsConcurrencyToken()
                         .HasColumnType("nvarchar(max)");
@@ -131,6 +134,33 @@ namespace MedTour.Web.Data.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Audit");
+                });
+
+            modelBuilder.Entity("MedTour.Web.Data.CallHours", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("Day")
+                        .HasColumnType("int");
+
+                    b.Property<int>("DoctorProfileId")
+                        .HasColumnType("int");
+
+                    b.Property<TimeOnly>("From")
+                        .HasColumnType("time");
+
+                    b.Property<TimeOnly>("To")
+                        .HasColumnType("time");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DoctorProfileId");
+
+                    b.ToTable("CallHours");
                 });
 
             modelBuilder.Entity("MedTour.Web.Data.CaseEvent", b =>
@@ -377,6 +407,10 @@ namespace MedTour.Web.Data.Migrations
                     b.Property<int>("Status")
                         .HasColumnType("int");
 
+                    b.Property<string>("TimeZone")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("UserId")
                         .IsRequired()
                         .HasColumnType("nvarchar(450)");
@@ -581,6 +615,10 @@ namespace MedTour.Web.Data.Migrations
                     b.Property<DateTimeOffset?>("ReportConsentAt")
                         .HasColumnType("datetimeoffset");
 
+                    b.Property<string>("RequestedTimes")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<DateTimeOffset?>("ShareConsentAt")
                         .HasColumnType("datetimeoffset");
 
@@ -592,6 +630,10 @@ namespace MedTour.Web.Data.Migrations
                         .HasColumnType("int");
 
                     b.Property<string>("Summary")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("TimeZone")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
@@ -748,6 +790,54 @@ namespace MedTour.Web.Data.Migrations
                     b.ToTable("Treatments");
                 });
 
+            modelBuilder.Entity("MedTour.Web.Data.VideoCall", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTimeOffset?>("DayReminderAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("DoctorProfileId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset?>("HourReminderAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("Minutes")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Notes")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("PatientCaseId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Purpose")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("RoomId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("StartsAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DoctorProfileId");
+
+                    b.HasIndex("PatientCaseId");
+
+                    b.ToTable("Calls");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
                 {
                     b.Property<string>("Id")
@@ -896,6 +986,15 @@ namespace MedTour.Web.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("MedTour.Web.Data.CallHours", b =>
+                {
+                    b.HasOne("MedTour.Web.Data.DoctorProfile", null)
+                        .WithMany("CallHours")
+                        .HasForeignKey("DoctorProfileId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("MedTour.Web.Data.CaseEvent", b =>
                 {
                     b.HasOne("MedTour.Web.Data.PatientCase", null)
@@ -1001,6 +1100,25 @@ namespace MedTour.Web.Data.Migrations
                     b.Navigation("Doctor");
                 });
 
+            modelBuilder.Entity("MedTour.Web.Data.VideoCall", b =>
+                {
+                    b.HasOne("MedTour.Web.Data.DoctorProfile", "Doctor")
+                        .WithMany()
+                        .HasForeignKey("DoctorProfileId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MedTour.Web.Data.PatientCase", "Case")
+                        .WithMany("Calls")
+                        .HasForeignKey("PatientCaseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Case");
+
+                    b.Navigation("Doctor");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
@@ -1054,6 +1172,8 @@ namespace MedTour.Web.Data.Migrations
 
             modelBuilder.Entity("MedTour.Web.Data.DoctorProfile", b =>
                 {
+                    b.Navigation("CallHours");
+
                     b.Navigation("Documents");
 
                     b.Navigation("Reviews");
@@ -1061,6 +1181,8 @@ namespace MedTour.Web.Data.Migrations
 
             modelBuilder.Entity("MedTour.Web.Data.PatientCase", b =>
                 {
+                    b.Navigation("Calls");
+
                     b.Navigation("Events");
 
                     b.Navigation("Messages");

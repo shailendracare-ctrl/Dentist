@@ -6,10 +6,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MedTour.Web.Pages.My;
 
-public class CaseModel(CaseService cases, ShortlistService shortlists, BusinessSettings settings) : AppPage
+public class CaseModel(CaseService cases, ShortlistService shortlists, CallService calls, BusinessSettings settings) : AppPage
 {
     public PatientCase Case { get; private set; } = null!;
     public long ReplyHours { get; private set; }
+    public List<DateTimeOffset> Slots { get; private set; } = [];
+    public long SlotChoices { get; private set; }
 
     public async Task<IActionResult> OnGetAsync(string code)
     {
@@ -30,6 +32,9 @@ public class CaseModel(CaseService cases, ShortlistService shortlists, BusinessS
     public Task<IActionResult> OnPostChooseAsync(string code, int entryId) =>
         ActAsync(code, () => shortlists.ChooseAsync(Case, entryId, Case.Patient.FullName), "Your choice is saved.");
 
+    public Task<IActionResult> OnPostTimesAsync(string code, string? zone, List<string> times) =>
+        ActAsync(code, () => calls.RequestAsync(Case, zone, times), "Your preferred times are sent to your coordinator.");
+
     private async Task<IActionResult> ActAsync(string code, Func<Task> action, string done)
     {
         if (!await LoadAsync(code)) return NotFound();
@@ -46,6 +51,8 @@ public class CaseModel(CaseService cases, ShortlistService shortlists, BusinessS
         if (found is null) return false;
         Case = found;
         ReplyHours = await settings.GetAsync(BusinessSettings.ReplyHours);
+        SlotChoices = await settings.GetAsync(BusinessSettings.CallSlotChoices);
+        if (CallService.CanBook(Case)) Slots = await calls.FreeSlotsAsync(ShortlistService.Chosen(Case)!.Doctor);
         return true;
     }
 }

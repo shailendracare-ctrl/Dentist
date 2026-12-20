@@ -20,7 +20,7 @@
                         <span class="tag">@asked.Count(e => e.RespondedAt is not null) of @asked.Count opinions</span>
                     }
                     @if (c.State == CaseState.AwaitingConsultFee) { <span class="tag">Confirm fee</span> }
-                    @if (c.State == CaseState.DoctorChosen) { <span class="tag">Arrange video call</span> }
+                    @if (c.State == CaseState.DoctorChosen) { <span class="tag">@(c.RequestedTimes == "" ? "Arrange video call" : "Patient sent times")</span> }
                     @if (row.Unread > 0) { <span class="tag">@row.Unread unread</span> }
                     @if (row.Overdue) { <span class="tag late">Overdue</span> }
                     else if (row.Waiting is not null) { <span class="tag">Awaiting reply</span> }

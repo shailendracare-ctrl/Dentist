@@ -1,0 +1,7 @@
+@model (string Name, string Saved)
+<select name="@Model.Name" data-detect-zone="@(Model.Saved == "" ? "1" : null)">
+    @foreach (var z in TimeZones.All)
+    {
+        <option value="@z" selected="@(z == (Model.Saved == "" ? "UTC" : Model.Saved))">@z</option>
+    }
+</select>

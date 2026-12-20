@@ -6,9 +6,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MedTour.Web.Pages.Staff;
 
-public class CaseModel(CaseService cases, ShortlistService shortlists, AppDb db) : AppPage
+public class CaseModel(CaseService cases, ShortlistService shortlists, CallService calls, AppDb db) : AppPage
 {
     public List<SelectListItem> Doctors { get; private set; } = [];
+    public List<DateTimeOffset> Slots { get; private set; } = [];
+    public string Site => BaseUrl;
     public PatientCase Case { get; private set; } = null!;
     private string Me => User.ToActor().Name;
 
@@ -58,6 +60,19 @@ public class CaseModel(CaseService cases, ShortlistService shortlists, AppDb db)
     public Task<IActionResult> OnPostBackAsync(string code, string? reason) =>
         ActAsync(code, () => shortlists.GoBackAsync(Case, reason, Me), "Moved back a step.");
 
+    public Task<IActionResult> OnPostBookAsync(string code, string? slot, DateTime? local, string? zone, CallPurpose purpose) =>
+        ActAsync(code, () =>
+        {
+            DateTimeOffset start;
+            if (local is { } typed) start = CallService.FromLocal(typed, zone);
+            else if (!DateTimeOffset.TryParse(slot, System.Globalization.CultureInfo.InvariantCulture, out start))
+                throw new RuleException("Pick a time or type one.");
+            return calls.BookAsync(Case, start, purpose, Me, BaseUrl);
+        }, "Call booked. The patient and doctor have been emailed.");
+
+    public Task<IActionResult> OnPostFinishCallAsync(string code, int callId, CallStatus status, string? notes) =>
+        ActAsync(code, () => calls.FinishAsync(Case, callId, status, notes, Me, BaseUrl), "Call updated.");
+
     private async Task<IActionResult> ActAsync(string code, Func<Task> action, string done)
     {
         if (!await LoadAsync(code)) return NotFound();
@@ -71,6 +86,7 @@ public class CaseModel(CaseService cases, ShortlistService shortlists, AppDb db)
         var found = await cases.WithDetails().SingleOrDefaultAsync(c => c.Code == code);
         if (found is null) return false;
         Case = found;
+        if (CallService.CanBook(Case)) Slots = await calls.FreeSlotsAsync(ShortlistService.Chosen(Case)!.Doctor);
         Doctors = [.. (await db.Doctors.Include(d => d.User).Include(d => d.Clinics)
                 .Where(d => d.Status == DoctorStatus.Approved && !d.User.Disabled).ToListAsync())
             .OrderBy(d => d.User.FullName)

@@ -16,7 +16,9 @@
             CaseState.DoctorReview => "Doctors are reading your case. Your coordinator will show you their opinions.",
             CaseState.OptionsPresented => "Your options are ready. Choose a doctor below.",
             CaseState.AwaitingConsultFee => "Please pay the video call fee. Your coordinator will send you payment details.",
-            CaseState.DoctorChosen => "You have chosen your doctor. Your coordinator will arrange the video call.",
+            CaseState.DoctorChosen => "You have chosen your doctor. Suggest times for your video call below.",
+            CaseState.ConsultScheduled => "Your video call is booked.",
+            CaseState.ConsultDone => "Your video call is done. Your coordinator will be in touch about next steps.",
             _ => "This application is closed. Send a message if you want it reopened.",
         })</p>
     <p class="mut">@c.Condition &middot; sent @c.CreatedAt.ToString("d MMM yyyy")</p>
@@ -31,7 +33,8 @@
         </form>
     </div>
 }
-@if (c.State is CaseState.OptionsPresented or CaseState.AwaitingConsultFee or CaseState.DoctorChosen)
+@if (c.State is CaseState.OptionsPresented or CaseState.AwaitingConsultFee or CaseState.DoctorChosen
+    or CaseState.ConsultScheduled or CaseState.ConsultDone)
 {
     var choosing = c.State == CaseState.OptionsPresented;
     <h2>@(choosing ? "Your options" : "Your doctor")</h2>
@@ -58,6 +61,48 @@
             </div>
         }
     </div>
+}
+@if (c.Calls.Count > 0 || CallService.CanBook(c))
+{
+    <div class="card">
+        <h2>Video calls</h2>
+        @foreach (var call in c.Calls.Where(x => x.Status != CallStatus.Cancelled).OrderBy(x => x.StartsAt))
+        {
+            <div class="item">@CallService.Label(call.Purpose) · @TimeZones.Show(call.StartsAt, c.TimeZone) · @call.Status
+                @if (call.Status == CallStatus.Scheduled) { <a asp-page="/Calls/Join" asp-route-id="@call.Id">Join</a> }
+            </div>
+        }
+        @if (c.State == CaseState.DoctorChosen)
+        {
+            if (c.RequestedTimes != "")
+            {
+                <p class="notice">You asked for: @string.Join("; ", CallService.Requested(c).Select(t => TimeZones.Show(t, c.TimeZone))). Choosing again replaces these.</p>
+            }
+            if (Model.Slots.Count == 0)
+            {
+                <p>No times are open yet. Send your coordinator a message saying when you are free.</p>
+            }
+            else
+            {
+                <form method="post" asp-page-handler="Times">
+                    <label>Your time zone<partial name="_Zone" model='("zone", c.TimeZone)' /></label>
+                    @if (c.TimeZone == "")
+                    {
+                        <p class="mut">The times below are in UTC until you send your first choice; after that they show in your zone.</p>
+                    }
+                    <p>Tick up to @Model.SlotChoices times that suit you.</p>
+                    <div class="slots">
+                        @foreach (var slot in Model.Slots.Take(40))
+                        {
+                            <label><input type="checkbox" name="times" value="@slot.ToString("o")" />@TimeZones.Show(slot, c.TimeZone)</label>
+                        }
+                    </div>
+                    <button>Send my times</button>
+                </form>
+            }
+        }
+    </div>
+    <script src="~/zone.js" asp-append-version="true" defer></script>
 }
 <div class="card">
     <h2>Messages with your coordinator</h2>

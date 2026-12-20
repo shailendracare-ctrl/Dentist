@@ -33,6 +33,7 @@
         @if (!front && User.IsInRole(Roles.Doctor))
         {
             <a asp-page="/Doctor/Cases">My cases</a>
+            <a asp-page="/Doctor/Hours">Call hours</a>
             <a asp-page="/Doctor/Index">My registration</a>
             <a asp-page="/Doctor/Profile">My profile</a>
         }

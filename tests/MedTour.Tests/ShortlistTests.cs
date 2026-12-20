@@ -11,7 +11,7 @@ public class ShortlistTests
 {
     private const string Visitor = "visitor@test.local";
 
-    private static async Task<int> DoctorAsync(App app, string email, string name)
+    internal static async Task<int> DoctorAsync(App app, string email, string name)
     {
         using var scope = app.Services.CreateScope();
         var user = await scope.ServiceProvider.GetRequiredService<Accounts>().CreateAsync(name, email, null, Roles.Doctor, App.Password);
@@ -22,7 +22,7 @@ public class ShortlistTests
     }
 
     /// <summary>An enquiry with a report and, unless refused, consent to share it.</summary>
-    private static async Task<(string Code, Browser Patient, Browser Coordinator)> CaseAsync(App app, bool consent = true)
+    internal static async Task<(string Code, Browser Patient, Browser Coordinator)> CaseAsync(App app, bool consent = true)
     {
         await app.Browser().PostAsync("/Enquiry", new()
         {
@@ -42,13 +42,13 @@ public class ShortlistTests
         return (code, patient, coordinator);
     }
 
-    private static Task<HttpResponseMessage> StaffAsync(Browser b, string code, string handler, Dictionary<string, string> fields) =>
+    internal static Task<HttpResponseMessage> StaffAsync(Browser b, string code, string handler, Dictionary<string, string> fields) =>
         b.PostAsync($"/Staff/Case/{code}?handler={handler}", fields, $"/Staff/Case/{code}");
 
-    private static Task<HttpResponseMessage> AddAsync(Browser b, string code, int doctor) =>
+    internal static Task<HttpResponseMessage> AddAsync(Browser b, string code, int doctor) =>
         StaffAsync(b, code, "AddDoctor", new() { ["doctorId"] = $"{doctor}", ["reason"] = "Knee specialist", ["summary"] = "Knee, two years" });
 
-    private static Task<CaseState> StateAsync(App app) => app.DbAsync(async db => (await db.Cases.SingleAsync()).State);
+    internal static Task<CaseState> StateAsync(App app) => app.DbAsync(async db => (await db.Cases.SingleAsync()).State);
 
     [Fact]
     public async Task Without_consent_nothing_is_shared()

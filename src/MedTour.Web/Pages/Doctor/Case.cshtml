@@ -41,6 +41,19 @@
     }
     else { <p class="mut">No answer was recorded.</p> }
 </div>
+@if (c.Calls.Any(x => x.DoctorProfileId == e.DoctorProfileId))
+{
+    <div class="card">
+        <h2>Video calls</h2>
+        @foreach (var call in c.Calls.Where(x => x.DoctorProfileId == e.DoctorProfileId).OrderBy(x => x.StartsAt))
+        {
+            <div class="item">@CallService.Label(call.Purpose) · @TimeZones.Show(call.StartsAt, e.Doctor.TimeZone) · @call.Status
+                @if (call.Status == CallStatus.Scheduled) { <a asp-page="/Calls/Join" asp-route-id="@call.Id">Join</a> }
+                @if (call.Notes != "") { <pre class="mut">@call.Notes</pre> }
+            </div>
+        }
+    </div>
+}
 <div class="card">
     <h2>Messages with the coordinator</h2>
     @foreach (var m in e.Messages.OrderBy(m => m.Id))

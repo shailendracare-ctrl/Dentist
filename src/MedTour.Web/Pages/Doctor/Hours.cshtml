@@ -1,0 +1,25 @@
+@page
+@model MedTour.Web.Pages.Doctor.HoursModel
+@{ ViewData["Title"] = "My call hours"; }
+<h1>My call hours</h1>
+<div asp-validation-summary="All"></div>
+<div class="card">
+    <p class="mut">The times each week when patients can book a video call, in your own time zone.</p>
+    <form method="post" asp-page-handler="Add">
+        <label>Your time zone<partial name="_Zone" model='("zone", Model.Doctor.TimeZone)' /></label>
+        <div class="row">
+            <label>Day<select name="day" asp-items="Html.GetEnumSelectList<DayOfWeek>()"></select></label>
+            <label>From<input type="time" name="from" required /></label>
+            <label>To<input type="time" name="to" required /></label>
+            <button>Add hours</button>
+        </div>
+    </form>
+    @foreach (var h in Model.Doctor.CallHours.OrderBy(h => h.Day).ThenBy(h => h.From))
+    {
+        <form method="post" asp-page-handler="Remove" asp-route-id="@h.Id" class="item">
+            @h.Day, @h.From.ToString("HH:mm") to @h.To.ToString("HH:mm") <button class="link">Remove</button>
+        </form>
+    }
+    @if (Model.Doctor.CallHours.Count == 0) { <p class="mut">No hours yet, so patients see no times.</p> }
+</div>
+<script src="~/zone.js" asp-append-version="true" defer></script>
