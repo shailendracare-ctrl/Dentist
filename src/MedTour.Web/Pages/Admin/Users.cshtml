@@ -1,0 +1,43 @@
+@page
+@model UsersModel
+@{ ViewData["Title"] = "Users"; }
+<h1>Users</h1>
+<div asp-validation-summary="All"></div>
+<div class="card">
+    <h2>Add a coordinator or admin</h2>
+    <form method="post" asp-page-handler="Add" class="row">
+        <label>Full name<input name="name" maxlength="100" required /></label>
+        <label>Email<input name="email" type="email" required /></label>
+        <label>Role<select name="role"><option>@Roles.Coordinator</option><option>@Roles.Admin</option></select></label>
+        <button>Add user</button>
+    </form>
+    <p class="mut">They get an email link to choose a password.</p>
+</div>
+<div class="card scroll">
+    <table>
+        <tr><th>User</th><th>Role</th><th></th></tr>
+        @foreach (var (u, role) in Model.Users)
+        {
+            <tr>
+                <td>@u.FullName<div class="mut">@u.Email @(u.Disabled ? "(disabled)" : "")</div></td>
+                <td>@role</td>
+                <td>
+                    <form method="post" asp-page-handler="Toggle" asp-route-id="@u.Id"><button class="link">@(u.Disabled ? "Enable" : "Disable")</button></form>
+                    @if (role != Roles.Patient)
+                    {
+                        <form method="post" asp-page-handler="Reset" asp-route-id="@u.Id"><button class="link">Send password link</button></form>
+                    }
+                </td>
+            </tr>
+        }
+    </table>
+</div>
+<div class="card scroll">
+    <h2>Recent activity</h2>
+    <table>
+        @foreach (var a in Model.Activity)
+        {
+            <tr><td>@a.At.ToString("u")</td><td>@a.Actor</td><td>@a.Action</td></tr>
+        }
+    </table>
+</div>

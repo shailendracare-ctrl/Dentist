@@ -1,0 +1,27 @@
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
+
+namespace MedTour.Web.Data;
+
+public class AppDb(DbContextOptions<AppDb> options) : IdentityDbContext<AppUser>(options)
+{
+    public DbSet<DoctorProfile> Doctors => Set<DoctorProfile>();
+    public DbSet<Clinic> Clinics => Set<Clinic>();
+    public DbSet<DoctorDocument> Documents => Set<DoctorDocument>();
+    public DbSet<DoctorReview> DoctorReviews => Set<DoctorReview>();
+    public DbSet<Testimonial> Testimonials => Set<Testimonial>();
+    public DbSet<Treatment> Treatments => Set<Treatment>();
+    public DbSet<Partner> Partners => Set<Partner>();
+    public DbSet<Setting> Settings => Set<Setting>();
+    public DbSet<LoginCode> LoginCodes => Set<LoginCode>();
+    public DbSet<AuditEntry> Audit => Set<AuditEntry>();
+
+    protected override void OnModelCreating(ModelBuilder b)
+    {
+        base.OnModelCreating(b);
+        b.Entity<Setting>().HasKey(s => s.Key);
+        b.Entity<DoctorProfile>().HasIndex(d => d.UserId).IsUnique();
+        b.Entity<DoctorProfile>().HasMany(d => d.Clinics).WithMany(c => c.Doctors);
+        b.Entity<LoginCode>().HasIndex(c => c.UserId);
+    }
+}

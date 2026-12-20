@@ -1,0 +1,60 @@
+@page "{id:int}"
+@model DoctorModel
+@{
+    ViewData["Title"] = "Review doctor";
+    var d = Model.Doctor;
+}
+<h1>@d.User.FullName <span class="tag">@d.Status</span></h1>
+<div asp-validation-summary="All"></div>
+<div class="card">
+    <p>@d.User.Email &middot; @d.User.PhoneNumber</p>
+    <p>
+        Specialty: @d.Specialty<br />
+        Qualifications: @d.Qualifications<br />
+        Registration number: <strong>@d.RegistrationNumber</strong><br />
+        Medical council: @d.MedicalCouncil<br />
+        Clinics: @string.Join("; ", d.Clinics.Select(c => c.Name + ", " + c.City))<br />
+        Languages: @d.Languages
+    </p>
+</div>
+<div class="card">
+    <h2>Documents</h2>
+    @foreach (var doc in d.Documents.OrderBy(x => x.Kind).ThenByDescending(x => x.Id))
+    {
+        <div>@doc.Kind: <a href="/documents/@doc.Id">@doc.FileName</a> <span class="mut">@doc.UploadedAt.ToString("d MMM yyyy")</span></div>
+    }
+    @if (d.Documents.Count == 0) { <p class="mut">Nothing uploaded.</p> }
+</div>
+@if (d.Status is DoctorStatus.UnderReview or DoctorStatus.Approved or DoctorStatus.Suspended)
+{
+    <div class="card">
+        <h2>Decision</h2>
+        <form method="post">
+            @if (d.Status is DoctorStatus.UnderReview or DoctorStatus.Suspended)
+            {
+                <label><input type="checkbox" name="licenceChecked" value="true" />I checked the licence with the medical council</label>
+            }
+            <label>Comment (needed unless approving)<textarea name="note" rows="3" maxlength="1000"></textarea></label>
+            @if (d.Status is DoctorStatus.UnderReview or DoctorStatus.Suspended)
+            {
+                <button name="decision" value="@DoctorStatus.Approved">Approve and publish</button>
+            }
+            @if (d.Status == DoctorStatus.UnderReview)
+            {
+                <button class="alt" name="decision" value="@DoctorStatus.MoreNeeded">Ask for more</button>
+                <button class="alt" name="decision" value="@DoctorStatus.Rejected">Reject</button>
+            }
+            @if (d.Status == DoctorStatus.Approved)
+            {
+                <button class="alt" name="decision" value="@DoctorStatus.Suspended">Suspend</button>
+            }
+        </form>
+    </div>
+}
+<div class="card">
+    <h2>History</h2>
+    @foreach (var r in d.Reviews.OrderByDescending(r => r.At))
+    {
+        <div class="mut">@r.At.ToString("u") &middot; @r.Status &middot; @r.ByName &middot; @r.Note</div>
+    }
+</div>

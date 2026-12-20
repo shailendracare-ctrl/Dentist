@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="src/MedTour.Web/MedTour.Web.csproj" />
+  <Project Path="tests/MedTour.Tests/MedTour.Tests.csproj" />
+</Solution>

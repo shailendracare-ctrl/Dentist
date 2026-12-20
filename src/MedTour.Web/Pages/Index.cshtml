@@ -1,0 +1,133 @@
+@page
+@model IndexModel
+@{ ViewData["Title"] = "Your treatment abroad"; }
+<section class="hero">
+    <h1>Get treated abroad, with someone by your side</h1>
+    <p>Tell us your health problem once. Your own coordinator helps you find a doctor, plan the visit and get home.</p>
+    <p>
+        <a class="button" href="#doctors">See our doctors</a>
+        @if (Model.Contacts.Any) { <a class="button alt" href="#contact">Contact us</a> }
+    </p>
+    <p class="mut">Online enquiries open soon.</p>
+</section>
+
+@if (Model.HasVideo)
+{
+    <video class="video" controls preload="metadata" src="/media/video">Your browser cannot play this video.</video>
+}
+
+<h2>Your journey in four steps</h2>
+<ol class="steps">
+    <li class="card"><h3>Tell us your problem</h3><p>Send your symptoms and reports once. They are kept private.</p></li>
+    <li class="card"><h3>Choose your doctor</h3><p>Your coordinator suggests doctors for your case. You decide.</p></li>
+    <li class="card"><h3>Talk before you travel</h3><p>Meet the doctor on video, with your coordinator in the call.</p></li>
+    <li class="card"><h3>Travel and get treated</h3><p>Agree the dates, then we help with your stay, travel and follow-up.</p></li>
+</ol>
+
+@if (Model.Treatments.Count > 0)
+{
+    <h2>Treatments we handle</h2>
+    <div class="gallery">
+        @foreach (var t in Model.Treatments)
+        {
+            <div class="card">
+                @if (t.PhotoStoredName is not null)
+                {
+                    <img class="place" src="/media/treatment/@t.Id?v=@t.PhotoStoredName" alt="@t.Name" width="400" height="250" />
+                }
+                else
+                {
+                    <div class="place filler" aria-hidden="true">@t.Name[0]</div>
+                }
+                <h3>@t.Name</h3>
+                <p>@t.Description</p>
+                @if (Model.Specialties.Contains(t.Specialty, StringComparer.OrdinalIgnoreCase))
+                {
+                    <a asp-page="/Index" asp-route-specialty="@t.Specialty" asp-fragment="doctors">See @t.Specialty doctors</a>
+                }
+            </div>
+        }
+    </div>
+}
+
+<h2 id="doctors">Our doctors</h2>
+<p class="mut">We check each doctor's degree, licence and identity before they are listed.</p>
+@if (Model.Specialties.Count > 1)
+{
+    <p class="chips">
+        <a class="tag" href="/#doctors">All</a>
+        @foreach (var s in Model.Specialties)
+        {
+            <a class="tag" asp-page="/Index" asp-route-specialty="@s" asp-fragment="doctors">@s</a>
+        }
+    </p>
+}
+<div class="gallery">
+    @foreach (var d in Model.Doctors)
+    {
+        <div class="card person">
+            @if (d.Documents.Any(x => x.Kind == DocumentKind.Photo && x.ContentType.StartsWith("image/")))
+            {
+                <img class="face" src="/media/doctor/@d.Id" alt="@d.User.FullName" width="96" height="96" />
+            }
+            <h3>@d.User.FullName</h3>
+            <p>@d.Specialty<br />@string.Join("; ", d.Clinics.Select(c => c.Name + ", " + c.City))<br />@d.Languages</p>
+            <p class="mut">@d.Qualifications</p>
+            <p>@d.Bio</p>
+        </div>
+    }
+</div>
+@if (Model.Doctors.Count == 0) { <p class="mut">No doctors are listed yet.</p> }
+
+@if (Model.Clinics.Count > 0)
+{
+    <h2>Where you will be treated</h2>
+    <div class="gallery">
+        @foreach (var c in Model.Clinics)
+        {
+            <div class="card">
+                @if (c.PhotoStoredName is not null)
+                {
+                    <img class="place" src="/media/clinic/@c.Id" alt="@c.Name" width="400" height="250" />
+                }
+                <h3>@c.Name</h3>
+                <p class="mut">@c.City<br />@c.Address</p>
+            </div>
+        }
+    </div>
+}
+
+@if (Model.Testimonials.Count > 0)
+{
+    <h2>What patients say</h2>
+    <div class="strip" tabindex="0" role="region" aria-label="What patients say">
+        @foreach (var t in Model.Testimonials)
+        {
+            <figure class="card person">
+                @if (t.PhotoStoredName is not null)
+                {
+                    <img class="face" src="/media/testimonial/@t.Id?v=@t.PhotoStoredName" alt="@t.Name" width="96" height="96" />
+                }
+                else
+                {
+                    <div class="face filler-face" aria-hidden="true">@t.Name[0]</div>
+                }
+                <blockquote>@t.Text</blockquote>
+                <figcaption class="mut">@t.Name, @t.Country</figcaption>
+            </figure>
+        }
+    </div>
+}
+
+@if (Model.Contacts is { Any: true } k)
+{
+    <h2 id="contact">Contact us</h2>
+    <div class="card">
+        @if (k.Phone.Length > 0) { <p>Phone: <a href="tel:@k.Phone.Replace(" ", "")">@k.Phone</a></p> }
+        @if (k.WhatsApp.Length > 0) { <p>WhatsApp: @k.WhatsApp</p> }
+        @if (k.Email.Length > 0) { <p>Email: <a href="mailto:@k.Email">@k.Email</a></p> }
+        @if (k.Address.Length > 0) { <p>@k.Address</p> }
+    </div>
+}
+
+<script src="~/strip.js" asp-append-version="true" defer></script>

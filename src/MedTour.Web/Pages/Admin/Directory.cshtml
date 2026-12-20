@@ -1,0 +1,42 @@
+@page
+@model DirectoryModel
+@{ ViewData["Title"] = "Directory"; }
+<h1>Directory</h1>
+<div asp-validation-summary="All"></div>
+<div class="card scroll">
+    <h2>Doctors</h2>
+    <table>
+        @foreach (var d in Model.Doctors)
+        {
+            <tr><td>@d.User.FullName</td><td>@d.Specialty</td><td><span class="tag">@d.Status</span></td><td><a asp-page="/Review/Doctor" asp-route-id="@d.Id">Open</a></td></tr>
+        }
+    </table>
+</div>
+<div class="card">
+    <h2>Clinics</h2>
+    @foreach (var c in Model.Clinics)
+    {
+        <form method="post" asp-page-handler="ClinicDetails" asp-route-id="@c.Id" enctype="multipart/form-data" class="row">
+            <div>@c.Name, @c.City @if (c.PhotoStoredName is not null) { <img class="thumb" src="/media/clinic/@c.Id" alt="@c.Name" width="80" height="50" /> }</div>
+            <label>Address<input name="address" maxlength="300" value="@c.Address" /></label>
+            <label>Photo (JPG or PNG)<input type="file" name="photo" accept=".jpg,.jpeg,.png" /></label>
+            <button class="alt">Save</button>
+        </form>
+    }
+    <form method="post" asp-page-handler="Clinic" class="row">
+        <label>Name<input name="name" maxlength="150" required /></label>
+        <label>City<input name="city" maxlength="100" required /></label>
+        <button>Add clinic</button>
+    </form>
+</div>
+<div class="card">
+    <h2>Hotels and travel agencies</h2>
+    @foreach (var p in Model.Partners) { <div>@p.Name, @p.City <span class="mut">@p.Kind &middot; @p.Contact</span></div> }
+    <form method="post" asp-page-handler="Partner" class="row">
+        <label>Type<select name="kind" asp-items="Html.GetEnumSelectList<PartnerKind>()"></select></label>
+        <label>Name<input name="name" maxlength="150" required /></label>
+        <label>City<input name="city" maxlength="100" required /></label>
+        <label>Email or phone<input name="contact" maxlength="200" required /></label>
+        <button>Add partner</button>
+    </form>
+</div>

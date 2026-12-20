@@ -1,0 +1,44 @@
+@page
+@model MedTour.Web.Pages.Doctor.IndexModel
+@{
+    ViewData["Title"] = "My registration";
+    var d = Model.Doctor;
+}
+<h1>My registration</h1>
+<div asp-validation-summary="All"></div>
+<div class="card">
+    <p>Status: <span class="tag">@d.Status</span></p>
+    <p class="mut">@(d.Status == DoctorStatus.Approved ? "Your profile is on the site." : "Your profile is not on the site yet.")</p>
+    @foreach (var r in d.Reviews.OrderByDescending(r => r.At))
+    {
+        <div class="mut">@r.At.ToString("d MMM yyyy") &middot; @r.Status &middot; @r.Note</div>
+    }
+</div>
+<div class="card">
+    <h2>Documents</h2>
+    <p class="mut">PDF, JPG or PNG. Only you and our reviewers can open them.</p>
+    <table>
+        @foreach (var kind in Enum.GetValues<DocumentKind>())
+        {
+            <tr>
+                <th>@kind</th>
+                <td>
+                    @foreach (var doc in d.Documents.Where(x => x.Kind == kind).OrderByDescending(x => x.Id))
+                    {
+                        <div><a href="/documents/@doc.Id">@doc.FileName</a></div>
+                    }
+                    @if (d.Documents.All(x => x.Kind != kind)) { <span class="mut">Not uploaded</span> }
+                </td>
+            </tr>
+        }
+    </table>
+    <form method="post" asp-page-handler="Upload" enctype="multipart/form-data" class="row">
+        <label>Type<select name="kind" asp-items="Html.GetEnumSelectList<DocumentKind>()"></select></label>
+        <label>File<input type="file" name="file" accept=".pdf,.jpg,.jpeg,.png" required /></label>
+        <button>Upload</button>
+    </form>
+</div>
+@if (d.Status is DoctorStatus.Registered or DoctorStatus.MoreNeeded or DoctorStatus.Rejected)
+{
+    <form method="post" asp-page-handler="Submit"><button>Submit for review</button></form>
+}

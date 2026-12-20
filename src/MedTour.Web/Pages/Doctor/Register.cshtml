@@ -1,0 +1,28 @@
+@page
+@model RegisterModel
+@{ ViewData["Title"] = "Register as a doctor"; }
+<div class="card">
+    <h1>Register as a doctor</h1>
+    <p class="mut">After this you sign in, upload your documents and submit them for review.</p>
+    <div asp-validation-summary="All"></div>
+    <form method="post">
+        <div class="row">
+            <label>Full name<input asp-for="Input.Name" /></label>
+            <label>Email<input asp-for="Input.Email" type="email" /></label>
+            <label>Phone<input asp-for="Input.Phone" type="tel" /></label>
+        </div>
+        <div class="row">
+            <label>Specialty<input asp-for="Input.Specialty" /></label>
+            <label>Clinic name<input asp-for="Input.ClinicName" /></label>
+            <label>City<input asp-for="Input.City" /></label>
+        </div>
+        <div class="row">
+            <label>Medical registration number<input asp-for="Input.RegistrationNumber" /></label>
+            <label>Medical council<input asp-for="Input.MedicalCouncil" /></label>
+        </div>
+        <label>Qualifications<input asp-for="Input.Qualifications" /></label>
+        <label>Languages<input asp-for="Input.Languages" /></label>
+        <label>Password (10+ characters, with a capital, a small letter and a number)<input asp-for="Input.Password" type="password" autocomplete="new-password" /></label>
+        <button>Create account</button>
+    </form>
+</div>

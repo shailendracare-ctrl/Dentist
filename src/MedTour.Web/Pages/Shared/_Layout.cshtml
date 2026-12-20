@@ -1,0 +1,74 @@
+@inject SiteContent Site
+@{
+    var contacts = await Site.ContactsAsync();
+    // The front page is for patients: it looks the same for everyone, without staff links.
+    var front = ViewContext.ActionDescriptor is Microsoft.AspNetCore.Mvc.RazorPages.CompiledPageActionDescriptor { ViewEnginePath: "/Index" };
+    var staffHome = User.IsInRole(Roles.Admin) ? "/Admin/Users" : User.IsInRole(Roles.Coordinator) ? "/Staff/Index"
+        : User.IsInRole(Roles.Doctor) ? "/Doctor/Index" : null;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] - MedTour</title>
+    <link rel="stylesheet" href="~/site.css" asp-append-version="true" />
+</head>
+<body>
+<header>
+    <a class="brand" asp-page="/Index">MedTour</a>
+    <nav>
+        @if (!front && User.IsInRole(Roles.Admin))
+        {
+            <a asp-page="/Admin/Users">Users</a>
+            <a asp-page="/Admin/Directory">Directory</a>
+            <a asp-page="/Admin/Content">Site content</a>
+            <a asp-page="/Admin/Settings">Settings</a>
+        }
+        @if (!front && (User.IsInRole(Roles.Admin) || User.IsInRole(Roles.Coordinator)))
+        {
+            <a asp-page="/Staff/Index">Cases</a>
+            <a asp-page="/Review/Index">Doctor reviews</a>
+        }
+        @if (!front && User.IsInRole(Roles.Doctor))
+        {
+            <a asp-page="/Doctor/Index">My registration</a>
+            <a asp-page="/Doctor/Profile">My profile</a>
+        }
+        @if (User.IsInRole(Roles.Patient))
+        {
+            <a asp-page="/My/Index">My application</a>
+        }
+        @if (User.Identity?.IsAuthenticated == true)
+        {
+            <form method="post" asp-page="/Account/SignOut"><button class="link">Sign out</button></form>
+        }
+        else
+        {
+            <a class="button" asp-page="/Account/PatientSignIn">Patient sign in</a>
+        }
+    </nav>
+</header>
+<main>
+    @if (TempData.Peek("Notice") is not null)
+    {
+        <p class="notice">@TempData["Notice"]</p>
+    }
+    @RenderBody()
+</main>
+<footer>
+    <span>In an emergency, contact your local emergency services.</span>
+    <span class="links">
+        @if (contacts.Phone.Length > 0) { <a href="tel:@contacts.Phone.Replace(" ", "")">@contacts.Phone</a> }
+        @if (contacts.Email.Length > 0) { <a href="mailto:@contacts.Email">@contacts.Email</a> }
+        @if (User.Identity?.IsAuthenticated != true)
+        {
+            <a asp-page="/Doctor/Register">For doctors: join us</a>
+            <a asp-page="/Account/StaffSignIn">Doctor and staff sign in</a>
+        }
+        @if (front && staffHome is not null) { <a asp-page="@staffHome">Back to my pages</a> }
+        <a asp-page="/Privacy">Privacy and terms</a>
+    </span>
+</footer>
+</body>
+</html>

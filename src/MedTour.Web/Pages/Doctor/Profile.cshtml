@@ -1,0 +1,26 @@
+@page
+@model ProfileModel
+@{ ViewData["Title"] = "My profile"; }
+<div class="card">
+    <h1>My profile</h1>
+    <p class="mut">Changing specialty, registration, council or qualifications takes your profile off the site until it is approved again.</p>
+    <div asp-validation-summary="All"></div>
+    <form method="post">
+        <label>Specialty<input asp-for="Input.Specialty" /></label>
+        <label>Medical registration number<input asp-for="Input.RegistrationNumber" /></label>
+        <label>Medical council<input asp-for="Input.MedicalCouncil" /></label>
+        <label>Qualifications<input asp-for="Input.Qualifications" /></label>
+        <label>Languages<input asp-for="Input.Languages" /></label>
+        <label>Short introduction<textarea asp-for="Input.Bio" rows="4"></textarea></label>
+        <button>Save</button>
+    </form>
+</div>
+<div class="card">
+    <h2>Clinics</h2>
+    @foreach (var c in Model.Clinics) { <div>@c.Name, @c.City</div> }
+    <form method="post" asp-page-handler="Clinic" class="row">
+        <label>Clinic name<input name="name" maxlength="150" required /></label>
+        <label>City<input name="city" maxlength="100" required /></label>
+        <button class="alt">Add clinic</button>
+    </form>
+</div>

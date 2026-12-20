@@ -1,0 +1,99 @@
+@page
+@model ContentModel
+@{ ViewData["Title"] = "Site content"; }
+<h1>Site content</h1>
+<p class="mut">Shown on the front page. A section stays hidden until you fill it.</p>
+<div asp-validation-summary="All"></div>
+<div class="card">
+    <h2>Contact details</h2>
+    <form method="post" asp-page-handler="Contacts">
+        <div class="row">
+            <label>Phone<input name="phone" maxlength="40" value="@Model.Contacts.Phone" /></label>
+            <label>WhatsApp<input name="whatsapp" maxlength="40" value="@Model.Contacts.WhatsApp" /></label>
+            <label>Email<input name="email" type="email" maxlength="200" value="@Model.Contacts.Email" /></label>
+        </div>
+        <label>Address<input name="address" maxlength="300" value="@Model.Contacts.Address" /></label>
+        <button>Save contacts</button>
+    </form>
+</div>
+<div class="card">
+    <h2>Short video</h2>
+    <p class="mut">MP4 or WebM, up to @Model.MaxVideoMb MB.</p>
+    @if (Model.HasVideo) { <video class="video" controls preload="metadata" src="/media/video"></video> }
+    <form method="post" asp-page-handler="Video" enctype="multipart/form-data" class="row">
+        <label>Video file<input type="file" name="file" accept=".mp4,.webm" required /></label>
+        <button>Upload video</button>
+    </form>
+    @if (Model.HasVideo)
+    {
+        <form method="post" asp-page-handler="RemoveVideo"><button class="alt">Remove video</button></form>
+    }
+</div>
+<div class="card">
+    <h2>Treatments</h2>
+    <p class="mut">Hiding a treatment also takes off the front page the doctors whose specialty has no other visible treatment, and hospitals left with no doctor. Never put anything about a patient here. A specialty that matches a doctor's links the card to those doctors.</p>
+    <form method="post" asp-page-handler="Treatment" enctype="multipart/form-data">
+        <div class="row">
+            <label>Treatment<input name="name" maxlength="100" required /></label>
+            <label>Doctor specialty<input name="specialty" maxlength="100" required /></label>
+        </div>
+        <label>Short description<input name="description" maxlength="200" required /></label>
+        <label>Picture (JPG or PNG, optional)<input type="file" name="photo" accept=".jpg,.jpeg,.png" /></label>
+        <button>Add treatment</button>
+    </form>
+    @foreach (var t in Model.Treatments)
+    {
+        <div class="item">
+            <p>
+                @if (t.PhotoStoredName is not null) { <img class="thumb" src="/media/treatment/@t.Id?v=@t.PhotoStoredName" alt="@t.Name" width="80" height="50" /> }
+                @t.Name <span class="mut">@t.Specialty @(t.Published ? "" : "(hidden)")</span>
+            </p>
+            <form method="post" asp-page-handler="TreatmentPhoto" asp-route-id="@t.Id" enctype="multipart/form-data" class="row">
+                <label>New picture<input type="file" name="photo" accept=".jpg,.jpeg,.png" required /></label>
+                <button class="alt">Save picture</button>
+            </form>
+            <form method="post" asp-page-handler="ToggleTreatment" asp-route-id="@t.Id"><button class="link">@(t.Published ? "Hide" : "Show")</button></form>
+            <details>
+                <summary>Delete</summary>
+                <form method="post" asp-page-handler="DeleteTreatment" asp-route-id="@t.Id">
+                    <p>Delete "@t.Name" and its picture? This cannot be undone.</p>
+                    <button class="alt">Yes, delete</button>
+                </form>
+            </details>
+        </div>
+    }
+</div>
+<div class="card">
+    <h2>Testimonials</h2>
+    <form method="post" asp-page-handler="Testimonial" enctype="multipart/form-data">
+        <div class="row">
+            <label>Patient name<input name="name" maxlength="100" required /></label>
+            <label>Country<input name="country" maxlength="100" required /></label>
+        </div>
+        <label>Their words<textarea name="text" rows="3" maxlength="400" required></textarea></label>
+        <label>Patient photo (JPG or PNG, optional)<input type="file" name="photo" accept=".jpg,.jpeg,.png" /></label>
+        <label><input type="checkbox" name="consent" value="true" />The patient agreed to have this published with their name and photo</label>
+        <button>Add testimonial</button>
+    </form>
+    @foreach (var t in Model.Testimonials)
+    {
+        <div class="item testimonial">
+            <p>
+                @if (t.PhotoStoredName is not null) { <img class="thumb" src="/media/testimonial/@t.Id?v=@t.PhotoStoredName" alt="@t.Name" width="50" height="50" /> }
+                @t.Text<br /><span class="mut">@t.Name, @t.Country @(t.Published ? "" : "(hidden)")</span>
+            </p>
+            <form method="post" asp-page-handler="TestimonialPhoto" asp-route-id="@t.Id" enctype="multipart/form-data" class="row">
+                <label>New photo (only with the patient's agreement)<input type="file" name="photo" accept=".jpg,.jpeg,.png" required /></label>
+                <button class="alt">Save photo</button>
+            </form>
+            <form method="post" asp-page-handler="Toggle" asp-route-id="@t.Id"><button class="link">@(t.Published ? "Hide" : "Show")</button></form>
+            <details>
+                <summary>Delete</summary>
+                <form method="post" asp-page-handler="DeleteTestimonial" asp-route-id="@t.Id">
+                    <p>Delete @t.Name's testimonial and photo? This cannot be undone.</p>
+                    <button class="alt">Yes, delete</button>
+                </form>
+            </details>
+        </div>
+    }
+</div>

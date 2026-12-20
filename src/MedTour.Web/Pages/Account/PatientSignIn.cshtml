@@ -1,0 +1,12 @@
+@page
+@model PatientSignInModel
+@{ ViewData["Title"] = "Patient sign in"; }
+<div class="card narrow">
+    <h1>Patient sign in</h1>
+    <div asp-validation-summary="All"></div>
+    <form method="post">
+        <label>Email<input name="email" type="email" required autocomplete="email" /></label>
+        <button>Send me a code</button>
+    </form>
+    <p class="mut">No password needed.</p>
+</div>

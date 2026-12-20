@@ -1,0 +1,33 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "medtour",
+      "runtimeExecutable": "dotnet",
+      "port": 5080,
+      "runtimeArgs": [
+        "run",
+        "--project",
+        "src/MedTour.Web",
+        "--launch-profile",
+        "http"
+      ]
+    },
+    {
+      "name": "medtour-presentation",
+      "runtimeExecutable": "dotnet",
+      "port": 5080,
+      "runtimeArgs": [
+        "run",
+        "--project",
+        "src/MedTour.Web",
+        "--launch-profile",
+        "http",
+        "--",
+        "--ConnectionStrings:Default=Server=(localdb)\\MSSQLLocalDB;Database=MedTourPresentation;Trusted_Connection=True",
+        "--Storage:Path=App_Data/presentation-uploads",
+        "--RateLimit:AuthPostsPerMinute=300"
+      ]
+    }
+  ]
+}

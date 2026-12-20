@@ -1,0 +1,35 @@
+# MedTour
+
+A standalone medical tourism app (ASP.NET Core Razor Pages, .NET 10, SQL Server). Part 1 of 4.
+
+## Run
+
+    dotnet run --project src/MedTour.Web --launch-profile http
+
+Open http://localhost:5080. It uses SQL Server LocalDB and creates the `MedTour` database on first start.
+
+- Demo accounts for Development are in `src/MedTour.Web/appsettings.Development.json`.
+- No real email is sent: sign-in codes and links appear on http://localhost:5080/Dev/Outbox.
+- It refuses to start outside Development until real email is set up.
+
+## Real email (Azure Communication Services)
+
+1. In the Azure portal, create a Communication Services resource and an Email Communication Service,
+   add a domain to the latter, and connect that domain to the former.
+2. Store the connection string and sender address outside the repository:
+
+       dotnet user-secrets set "Email:ConnectionString" "<connection string>" --project src/MedTour.Web
+       dotnet user-secrets set "Email:From" "DoNotReply@<your domain>" --project src/MedTour.Web
+
+3. Restart the app. In Development, `*.test` demo addresses still go to /Dev/Outbox.
+
+## Test
+
+    dotnet test tests/MedTour.Tests
+
+## Done in part 1
+
+Sign-in (patient code; staff password and code), roles, doctor registration with document upload,
+review and approval, public doctor list, admin users, directory and settings.
+
+Patient enquiries, cases, messages, video calls, payments and bookings come in later parts.

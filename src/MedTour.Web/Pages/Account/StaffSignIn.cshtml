@@ -1,0 +1,14 @@
+@page
+@model StaffSignInModel
+@{ ViewData["Title"] = "Staff sign in"; }
+<div class="card narrow">
+    <h1>Staff sign in</h1>
+    <p class="mut">For doctors, coordinators and admins.</p>
+    <div asp-validation-summary="All"></div>
+    <form method="post">
+        <label>Email<input name="email" type="email" required autocomplete="username" /></label>
+        <label>Password<input name="password" type="password" required autocomplete="current-password" /></label>
+        <button>Sign in</button>
+    </form>
+    <p><a asp-page="ForgotPassword">Forgot password</a> &middot; <a asp-page="/Doctor/Register">New doctor? Register</a></p>
+</div>

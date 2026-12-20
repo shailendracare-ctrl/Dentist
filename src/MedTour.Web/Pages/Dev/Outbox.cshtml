@@ -1,0 +1,9 @@
+@page
+@model OutboxModel
+@{ ViewData["Title"] = "Development outbox"; }
+<h1>Development outbox</h1>
+<p class="mut">No real email is sent. This page exists only in Development.</p>
+@foreach (var m in Model.Messages)
+{
+    <div class="card"><strong>@m.Subject</strong><div class="mut">To @m.To &middot; @m.At.ToString("u")</div><pre>@m.Body</pre></div>
+}

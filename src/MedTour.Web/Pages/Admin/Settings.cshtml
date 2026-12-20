@@ -1,0 +1,15 @@
+@page
+@model SettingsModel
+@{ ViewData["Title"] = "Settings"; }
+<h1>Settings</h1>
+<div asp-validation-summary="All"></div>
+<div class="card">
+    <form method="post">
+        @foreach (var (def, value) in Model.Values)
+        {
+            <label>@def.Label@(def.UsedNow ? "" : " (used from a later part)")
+                <input name="values[@def.Key]" type="number" min="@def.Min" max="@def.Max" value="@value" required /></label>
+        }
+        <button>Save settings</button>
+    </form>
+</div>
