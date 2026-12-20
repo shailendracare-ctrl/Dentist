@@ -1,3 +1,6 @@
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using System.Net;
 using MedTour.Web.Data;
 using Microsoft.EntityFrameworkCore;
@@ -34,6 +37,21 @@ public class SiteContentTests
         Assert.Contains("Knee replacement", after);
         Assert.Contains("000 111", after);
         Assert.Contains("Sample words", after);
+    }
+
+    [Fact]
+    public async Task The_sample_video_is_loaded_once_and_stays_removed()
+    {
+        using var app = new App();
+        using var demo = app.WithWebHostBuilder(b => b.UseSetting("Seed:DemoVideo", "true"));
+        var browser = new Browser(demo.CreateClient(new() { AllowAutoRedirect = false }));
+        Assert.Contains("/media/video", await browser.HtmlAsync("/"));
+        Assert.Equal("video/webm", (await browser.GetAsync("/media/video")).Content.Headers.ContentType?.MediaType);
+        using var scope = demo.Services.CreateScope();
+        var site = scope.ServiceProvider.GetRequiredService<MedTour.Web.Services.SiteContent>();
+        await site.SetVideoAsync("", "");
+        await MedTour.Web.Data.Seed.RunAsync(scope.ServiceProvider, demo.Services.GetRequiredService<IConfiguration>());
+        Assert.Null(await site.VideoAsync());
     }
 
     [Fact]

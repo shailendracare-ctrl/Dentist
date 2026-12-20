@@ -34,6 +34,9 @@ public class SiteContent(AppDb db)
     public async Task<(string StoredName, string ContentType)?> VideoAsync() =>
         await GetAsync("video") is { Length: > 0 } name ? (name, await GetAsync("videoType")) : null;
 
+    /// <summary>True once a video has been uploaded or removed here, so a sample is never put back.</summary>
+    public async Task<bool> VideoChosenAsync() => await db.Settings.FindAsync("site.video") is not null;
+
     public async Task SetVideoAsync(string storedName, string contentType)
     {
         await SetAsync("video", storedName);

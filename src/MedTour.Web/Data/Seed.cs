@@ -14,10 +14,23 @@ public static class Seed
 
         var users = services.GetRequiredService<UserManager<AppUser>>();
         var accounts = services.GetRequiredService<Accounts>();
+        if (config.GetValue<bool>("Seed:DemoVideo")) await DemoVideoAsync(services);
+
         foreach (var u in config.GetSection("Seed:Users").GetChildren())
         {
             if (await users.FindByEmailAsync(u["Email"]!) is not null) continue;
             await accounts.CreateAsync(u["Name"]!, u["Email"]!, null, u["Role"]!, u["Password"]);
         }
+    }
+
+    /// <summary>Puts the sample clip on a new site. The admin replaces or removes it under Site content.</summary>
+    private static async Task DemoVideoAsync(IServiceProvider services)
+    {
+        var site = services.GetRequiredService<SiteContent>();
+        var file = Path.Combine(services.GetRequiredService<IWebHostEnvironment>().WebRootPath, "demo", "intro.webm");
+        if (await site.VideoChosenAsync() || !File.Exists(file)) return;
+        await using var content = File.OpenRead(file);
+        var (name, type) = await services.GetRequiredService<DocumentStore>().SaveVideoAsync(content, content.Length, content.Length);
+        await site.SetVideoAsync(name, type);
     }
 }
