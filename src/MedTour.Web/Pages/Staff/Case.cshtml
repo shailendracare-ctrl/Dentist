@@ -1,0 +1,79 @@
+@page "{code}"
+@model MedTour.Web.Pages.Staff.CaseModel
+@{
+    var c = Model.Case;
+    ViewData["Title"] = c.Code;
+    (string, string?)[] facts =
+    [
+        ("Name", c.Name), ("Country", c.Country), ("Email", c.Email + (c.Patient.EmailConfirmed ? " (confirmed)" : " (not yet confirmed)")),
+        ("WhatsApp number", c.Phone), ("Contact by", c.PreferredChannel), ("Language", c.Language),
+        ("Treatment or condition", c.Condition), ("Problem", c.Description), ("Enquiring for", c.ForWhom), ("Age range", c.AgeRange),
+        ("Urgency", c.Urgency), ("Travel window", c.TravelWindow), ("Companions", c.Companions), ("Budget", c.Budget),
+        ("Preferred doctor", c.PreferredDoctor?.User.FullName ?? "No preference"),
+        ("Preferred location", c.PreferredLocation == "" ? "No preference" : c.PreferredLocation), ("Found us", c.Source),
+    ];
+}
+<p><a asp-page="/Staff/Index">All cases</a></p>
+<h1>@c.Code &middot; @c.Name</h1>
+<div asp-validation-summary="All"></div>
+<div class="card">
+    <p><span class="tag">@CaseService.Label(c.State)</span></p>
+    <div class="row">
+        @if (c.State == CaseState.NewEnquiry)
+        {
+            <form method="post" asp-page-handler="RequestReports"><button>Request reports</button></form>
+        }
+        @if (c.State == CaseState.Closed)
+        {
+            <form method="post" asp-page-handler="Reopen"><button>Reopen</button></form>
+        }
+        else
+        {
+            <form method="post" asp-page-handler="Close" class="row">
+                <label>Reason for closing<input name="reason" maxlength="300" required /></label>
+                <button class="alt">Close application</button>
+            </form>
+        }
+    </div>
+    @foreach (var e in c.Events.OrderBy(e => e.Id))
+    {
+        <div class="mut">@e.At.ToString("d MMM yyyy, HH:mm") UTC &middot; @CaseService.Label(e.State) &middot; @e.ByName &middot; @e.Note</div>
+    }
+</div>
+<div class="card">
+    <h2>Enquiry</h2>
+    <table>
+        @foreach (var (label, value) in facts)
+        {
+            if (!string.IsNullOrEmpty(value)) { <tr><th>@label</th><td><pre>@value</pre></td></tr> }
+        }
+    </table>
+</div>
+<div class="card">
+    <h2>Messages with the patient</h2>
+    <partial name="_Messages" model="(c.Messages.AsEnumerable(), false)" />
+    <form method="post" asp-page-handler="Message">
+        <label>Message or note<textarea name="body" rows="3" maxlength="@CaseService.MaxMessageLength" required></textarea></label>
+        <label><input type="checkbox" name="note" value="true" />Internal note, not shown to the patient (a phone call, or a reply received elsewhere)</label>
+        <button>Save</button>
+    </form>
+</div>
+<div class="card">
+    <h2>Medical reports</h2>
+    @foreach (var r in c.Reports.OrderBy(r => r.Id))
+    {
+        <div class="item"><a href="/reports/@r.Id">@r.FileName</a> <span class="mut">@r.ByName, @r.UploadedAt.ToString("d MMM yyyy")</span></div>
+    }
+    @if (c.Reports.Count == 0) { <p class="mut">None yet.</p> }
+    @if (c.State != CaseState.Closed)
+    {
+        <form method="post" asp-page-handler="Upload" enctype="multipart/form-data">
+            <label>Add a file the patient sent you<input type="file" name="file" accept=".pdf,.jpg,.jpeg,.png" required /></label>
+            @if (c.ReportConsentAt is null)
+            {
+                <label><input type="checkbox" name="consent" value="true" required />The patient has consented to sharing medical reports.</label>
+            }
+            <button>Upload</button>
+        </form>
+    }
+</div>

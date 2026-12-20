@@ -48,14 +48,14 @@ builder.Services.AddRazorPages(o =>
     o.Conventions.AuthorizeFolder("/My", Roles.Patient);
 });
 
-// Limits password guessing, code requests and sign-ups from one address.
+// Limits password guessing, code requests, sign-ups and enquiries from one address.
 var authPosts = config.GetValue("RateLimit:AuthPostsPerMinute", 20);
 builder.Services.AddRateLimiter(o =>
 {
     o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
     o.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(http =>
         HttpMethods.IsPost(http.Request.Method)
-        && (http.Request.Path.StartsWithSegments("/Account") || http.Request.Path.StartsWithSegments("/Doctor/Register"))
+        && (http.Request.Path.StartsWithSegments("/Account") || http.Request.Path.StartsWithSegments("/Doctor/Register") || http.Request.Path.StartsWithSegments("/Enquiry"))
             ? RateLimitPartition.GetFixedWindowLimiter(http.Connection.RemoteIpAddress?.ToString() ?? "",
                 _ => new FixedWindowRateLimiterOptions { PermitLimit = authPosts, Window = TimeSpan.FromMinutes(1) })
             : RateLimitPartition.GetNoLimiter(""));
@@ -82,6 +82,7 @@ builder.Services.AddScoped<AuditLog>();
 builder.Services.AddScoped<SiteContent>();
 builder.Services.AddScoped<Accounts>();
 builder.Services.AddScoped<DoctorService>();
+builder.Services.AddScoped<CaseService>();
 
 var app = builder.Build();
 
@@ -144,6 +145,18 @@ app.MapGet("/documents/{id:int}", async (int id, ClaimsPrincipal user, AppDb db,
     var mayOpen = doc is not null && (user.IsInRole(Roles.Admin) || user.IsInRole(Roles.Coordinator)
         || doc.Doctor.UserId == user.FindFirstValue(ClaimTypes.NameIdentifier));
     return mayOpen ? Results.File(store.Open(doc!.StoredName), doc.ContentType, doc.FileName) : Results.NotFound();
+}).RequireAuthorization();
+
+// A patient's report: only that patient and the coordinating staff may open it, and staff views are logged.
+app.MapGet("/reports/{id:int}", async (int id, ClaimsPrincipal user, AppDb db, DocumentStore store, AuditLog audit) =>
+{
+    var report = await db.CaseReports.Include(r => r.Case).SingleOrDefaultAsync(r => r.Id == id);
+    if (report is null) return Results.NotFound();
+    var staff = user.IsInRole(Roles.Admin) || user.IsInRole(Roles.Coordinator);
+    if (!staff && !(user.IsInRole(Roles.Patient) && report.Case.PatientUserId == user.FindFirstValue(ClaimTypes.NameIdentifier)))
+        return Results.NotFound();
+    if (staff) await audit.AddAsync(user.Identity?.Name ?? "", $"{report.Case.Code}: opened report {report.Id}");
+    return Results.File(store.Open(report.StoredName), report.ContentType, report.FileName);
 }).RequireAuthorization();
 
 app.Run();

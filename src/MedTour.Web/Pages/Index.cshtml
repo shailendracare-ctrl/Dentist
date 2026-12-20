@@ -5,10 +5,10 @@
     <h1>Get treated abroad, with someone by your side</h1>
     <p>Tell us your health problem once. Your own coordinator helps you find a doctor, plan the visit and get home.</p>
     <p>
-        <a class="button" href="#doctors">See our doctors</a>
+        <a class="button" asp-page="/Enquiry">Send an enquiry</a>
+        <a class="button alt" href="#doctors">See our doctors</a>
         @if (Model.Contacts.Any) { <a class="button alt" href="#contact">Contact us</a> }
     </p>
-    <p class="mut">Online enquiries open soon.</p>
 </section>
 
 @if (Model.HasVideo)

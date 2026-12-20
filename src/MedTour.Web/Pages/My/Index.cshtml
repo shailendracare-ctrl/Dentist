@@ -1,4 +1,18 @@
 @page
+@model MedTour.Web.Pages.My.IndexModel
 @{ ViewData["Title"] = "My application"; }
 <h1>My application</h1>
-<div class="card"><p>You are signed in. Applications, reports and messages arrive in the next part of the build.</p></div>
+@foreach (var c in Model.Cases)
+{
+    var unread = c.Messages.Count(m => !m.FromPatient && !m.Internal && m.ReadAt is null);
+    <div class="card">
+        <h2><a asp-page="/My/Case" asp-route-code="@c.Code">@c.Code</a></h2>
+        <p>@c.Condition &middot; <span class="tag">@CaseService.Label(c.State)</span>
+            @if (unread > 0) { <span class="tag">@unread new</span> }</p>
+    </div>
+}
+@if (Model.Cases.Count == 0)
+{
+    <div class="card"><p>You have no application yet.</p></div>
+}
+<p><a asp-page="/Enquiry">Send a new enquiry</a></p>

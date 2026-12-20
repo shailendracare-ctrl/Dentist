@@ -1,0 +1,10 @@
+@model (IEnumerable<MedTour.Web.Data.CaseMessage> Messages, bool ForPatient)
+@foreach (var m in Model.Messages.OrderBy(m => m.Id))
+{
+    var mine = m.FromPatient == Model.ForPatient;
+    <div class="msg@(mine ? " mine" : "")@(m.Internal ? " internal" : "")">
+        <div class="mut">@(m.Internal ? "Internal note · " : "")@(Model.ForPatient ? (mine ? "You" : "Coordinator") : m.ByName) · @m.At.ToString("d MMM yyyy, HH:mm") UTC@(mine && !m.Internal && m.ReadAt is not null ? " · Read" : "")</div>
+        <pre>@m.Body</pre>
+    </div>
+}
+@if (!Model.Messages.Any()) { <p class="mut">No messages yet.</p> }

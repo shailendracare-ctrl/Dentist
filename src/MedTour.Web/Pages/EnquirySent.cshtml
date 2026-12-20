@@ -1,0 +1,22 @@
+@page
+@inject MedTour.Web.Services.BusinessSettings Settings
+@{
+    ViewData["Title"] = "Enquiry sent";
+    var code = TempData.Peek("SubmittedCode") as string;
+}
+<div class="card narrow">
+    @if (code is null)
+    {
+        <h1>Nothing to show</h1>
+        <p><a asp-page="/Enquiry">Send an enquiry</a></p>
+    }
+    else
+    {
+        <h1>Thank you, we have your enquiry</h1>
+        <p>Your application ID is</p>
+        <p class="code">@code</p>
+        <p>A coordinator will reply within @(await Settings.GetAsync(MedTour.Web.Services.BusinessSettings.ReplyHours)) hours. We have emailed you the ID.</p>
+        <p><a class="button" asp-page="/My/Case" asp-route-code="@code">See your application</a></p>
+        <p class="mut">You sign in with a code sent to your email. No password.</p>
+    }
+</div>

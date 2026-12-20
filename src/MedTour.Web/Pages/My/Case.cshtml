@@ -1,0 +1,45 @@
+@page "{code}"
+@model MedTour.Web.Pages.My.CaseModel
+@{
+    var c = Model.Case;
+    ViewData["Title"] = c.Code;
+}
+<h1>Application @c.Code</h1>
+<div asp-validation-summary="All"></div>
+<div class="card">
+    <p><span class="tag">@CaseService.Label(c.State)</span></p>
+    <p>@(c.State switch
+        {
+            CaseState.NewEnquiry => $"A coordinator is reading your enquiry and will reply within {Model.ReplyHours} hours.",
+            CaseState.AwaitingReports => "Please upload your medical reports below.",
+            _ => "This application is closed. Send a message if you want it reopened.",
+        })</p>
+    <p class="mut">@c.Condition &middot; sent @c.CreatedAt.ToString("d MMM yyyy")</p>
+</div>
+<div class="card">
+    <h2>Messages with your coordinator</h2>
+    <partial name="_Messages" model="(c.Messages.Where(m => !m.Internal), true)" />
+    <form method="post" asp-page-handler="Message">
+        <label>Your message<textarea name="body" rows="3" maxlength="@CaseService.MaxMessageLength" required></textarea></label>
+        <button>Send</button>
+    </form>
+</div>
+<div class="card">
+    <h2>Medical reports</h2>
+    <p class="mut">PDF, JPG or PNG. Only you and our coordinator can open them.</p>
+    @foreach (var r in c.Reports.OrderBy(r => r.Id))
+    {
+        <div class="item"><a href="/reports/@r.Id">@r.FileName</a> <span class="mut">@r.UploadedAt.ToString("d MMM yyyy")</span></div>
+    }
+    @if (c.State != CaseState.Closed)
+    {
+        <form method="post" asp-page-handler="Upload" enctype="multipart/form-data">
+            <label>File<input type="file" name="file" accept=".pdf,.jpg,.jpeg,.png" required /></label>
+            @if (c.ReportConsentAt is null)
+            {
+                <label><input type="checkbox" name="consent" value="true" required />I consent to my medical reports being used to arrange my treatment.</label>
+            }
+            <button>Upload</button>
+        </form>
+    }
+</div>

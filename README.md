@@ -1,6 +1,6 @@
 # MedTour
 
-A standalone medical tourism app (ASP.NET Core Razor Pages, .NET 10, SQL Server). Part 1 of 4.
+A standalone medical tourism app (ASP.NET Core Razor Pages, .NET 10, SQL Server). Parts 1 and 2 of 4.
 
 ## Run
 
@@ -32,4 +32,9 @@ Open http://localhost:5080. It uses SQL Server LocalDB and creates the `MedTour`
 Sign-in (patient code; staff password and code), roles, doctor registration with document upload,
 review and approval, public doctor list, admin users, directory and settings.
 
-Patient enquiries, cases, messages, video calls, payments and bookings come in later parts.
+## Done in part 2
+
+Patient enquiry without an account, application ID, patient status page, message thread with the coordinator
+and internal notes, medical report uploads with consent, coordinator case inbox, close and reopen.
+
+Doctor shortlists and opinions, video calls, payments and bookings come in later parts.

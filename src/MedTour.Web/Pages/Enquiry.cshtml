@@ -1,0 +1,58 @@
+@page
+@model EnquiryModel
+@{ ViewData["Title"] = "Send an enquiry"; }
+<div class="card">
+    <h1>Send an enquiry</h1>
+    <p class="mut">No account needed. A coordinator reads it and replies within @Model.ReplyHours hours.</p>
+    <p class="notice">This is not for emergencies. If you need urgent care, contact your local emergency services.</p>
+    <div asp-validation-summary="All"></div>
+    <form method="post">
+        <div class="row">
+            <label>Name<input asp-for="Input.Name" /></label>
+            <label>Country you live in<input asp-for="Input.Country" autocomplete="country-name" /></label>
+            <label>Preferred language<input asp-for="Input.Language" /></label>
+        </div>
+        <div class="row">
+            @if (Model.SignedInEmail is null)
+            {
+                <label>Email<input asp-for="Input.Email" type="email" autocomplete="email" /></label>
+            }
+            else
+            {
+                <label>Email<input value="@Model.SignedInEmail" disabled /></label>
+            }
+            <label>WhatsApp number (optional)<input asp-for="Input.Phone" type="tel" /></label>
+            <label>Contact me by<select asp-for="Input.PreferredChannel" asp-items="Model.Options(EnquiryModel.Channels)"></select></label>
+        </div>
+        <label>Treatment or condition<input asp-for="Input.Condition" list="treatments" /></label>
+        <datalist id="treatments">@foreach (var t in Model.Treatments) { <option value="@t"></option> }</datalist>
+        <label>Describe the problem briefly<textarea asp-for="Input.Description" rows="4"></textarea></label>
+        @if (Model.Doctors.Count > 1 || Model.Locations.Count > 1)
+        {
+            <div class="row">
+                @if (Model.Doctors.Count > 1)
+                {
+                    <label>Preferred doctor<select asp-for="Input.DoctorId" asp-items="Model.Doctors"><option value="">No preference</option></select></label>
+                }
+                @if (Model.Locations.Count > 1)
+                {
+                    <label>Preferred location<select asp-for="Input.Location" asp-items="Model.Options(Model.Locations)"><option value="">No preference</option></select></label>
+                }
+            </div>
+        }
+        <h2>Optional</h2>
+        <div class="row">
+            <label>Enquiring for<select asp-for="Input.ForWhom" asp-items="Model.Options(EnquiryModel.ForWhomChoices)"><option value="">Choose</option></select></label>
+            <label>Age range<select asp-for="Input.AgeRange" asp-items="Model.Options(EnquiryModel.AgeRanges)"><option value="">Choose</option></select></label>
+            <label>Urgency<select asp-for="Input.Urgency" asp-items="Model.Options(EnquiryModel.Urgencies)"><option value="">Choose</option></select></label>
+        </div>
+        <div class="row">
+            <label>When could you travel?<input asp-for="Input.TravelWindow" /></label>
+            <label>Who would travel with you?<input asp-for="Input.Companions" /></label>
+            <label>Budget range<input asp-for="Input.Budget" /></label>
+        </div>
+        <label>How did you find us?<input asp-for="Input.Source" /></label>
+        <label><input type="checkbox" asp-for="Input.Consent" />I agree to be contacted and to the <a asp-page="/Privacy" target="_blank">privacy policy</a>.</label>
+        <button>Send enquiry</button>
+    </form>
+</div>
