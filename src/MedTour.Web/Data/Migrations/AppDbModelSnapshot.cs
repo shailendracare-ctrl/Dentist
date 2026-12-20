@@ -195,6 +195,86 @@ namespace MedTour.Web.Data.Migrations
                     b.ToTable("CaseEvent");
                 });
 
+            modelBuilder.Entity("MedTour.Web.Data.CaseForm", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("PatientCaseId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTimeOffset>("SentAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("SentByName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTimeOffset?>("SubmittedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PatientCaseId");
+
+                    b.ToTable("CaseForms");
+                });
+
+            modelBuilder.Entity("MedTour.Web.Data.CaseFormItem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Answer")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("CaseFormId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Options")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("Required")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("StoredName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CaseFormId");
+
+                    b.ToTable("CaseFormItems");
+                });
+
             modelBuilder.Entity("MedTour.Web.Data.CaseMessage", b =>
                 {
                     b.Property<int>("Id")
@@ -457,6 +537,53 @@ namespace MedTour.Web.Data.Migrations
                     b.HasIndex("DoctorProfileId");
 
                     b.ToTable("DoctorReviews");
+                });
+
+            modelBuilder.Entity("MedTour.Web.Data.FormQuestion", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Options")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("Required")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("StoredName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("TreatmentId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TreatmentId");
+
+                    b.ToTable("FormQuestions");
                 });
 
             modelBuilder.Entity("MedTour.Web.Data.LoginCode", b =>
@@ -1004,6 +1131,26 @@ namespace MedTour.Web.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("MedTour.Web.Data.CaseForm", b =>
+                {
+                    b.HasOne("MedTour.Web.Data.PatientCase", null)
+                        .WithMany("Forms")
+                        .HasForeignKey("PatientCaseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("MedTour.Web.Data.CaseFormItem", b =>
+                {
+                    b.HasOne("MedTour.Web.Data.CaseForm", "CaseForm")
+                        .WithMany("Items")
+                        .HasForeignKey("CaseFormId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("CaseForm");
+                });
+
             modelBuilder.Entity("MedTour.Web.Data.CaseMessage", b =>
                 {
                     b.HasOne("MedTour.Web.Data.PatientCase", null)
@@ -1062,6 +1209,17 @@ namespace MedTour.Web.Data.Migrations
                         .HasForeignKey("DoctorProfileId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("MedTour.Web.Data.FormQuestion", b =>
+                {
+                    b.HasOne("MedTour.Web.Data.Treatment", "Treatment")
+                        .WithMany()
+                        .HasForeignKey("TreatmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Treatment");
                 });
 
             modelBuilder.Entity("MedTour.Web.Data.PatientCase", b =>
@@ -1170,6 +1328,11 @@ namespace MedTour.Web.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("MedTour.Web.Data.CaseForm", b =>
+                {
+                    b.Navigation("Items");
+                });
+
             modelBuilder.Entity("MedTour.Web.Data.DoctorProfile", b =>
                 {
                     b.Navigation("CallHours");
@@ -1184,6 +1347,8 @@ namespace MedTour.Web.Data.Migrations
                     b.Navigation("Calls");
 
                     b.Navigation("Events");
+
+                    b.Navigation("Forms");
 
                     b.Navigation("Messages");
 

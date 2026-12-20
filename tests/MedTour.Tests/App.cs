@@ -69,6 +69,8 @@ public sealed class App : WebApplicationFactory<Program>
 /// <summary>Cookies and anti-forgery tokens, as a browser would handle them.</summary>
 public sealed class Browser(HttpClient http)
 {
+    public HttpClient Http => http;
+
     public Task<HttpResponseMessage> GetAsync(string url) => http.GetAsync(url);
 
     public async Task<string> HtmlAsync(string url)

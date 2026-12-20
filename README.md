@@ -49,6 +49,17 @@ Live video calls in the browser (Azure Communication Services, same resource and
 
 Online payments and bookings come later.
 
+## Google sign-in for staff
+
+In Google Cloud Console create an OAuth client (Web application) with these redirect URIs:
+
+    http://localhost:5080/signin-google
+    https://<your site>/signin-google
+
+Then set `Google:ClientId` and `Google:ClientSecret` (user secrets locally; `Google__ClientId` and
+`Google__ClientSecret` app settings on Azure). The button appears once both are set. It signs in existing
+admin, coordinator and doctor accounts only.
+
 ## Video room script
 
 `wwwroot/call.bundle.js` is committed, so running the app needs no Node. After changing `client/call.js`:

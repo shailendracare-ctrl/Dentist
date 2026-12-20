@@ -24,8 +24,7 @@
             <label>WhatsApp number (optional)<input asp-for="Input.Phone" type="tel" /></label>
             <label>Contact me by<select asp-for="Input.PreferredChannel" asp-items="Model.Options(EnquiryModel.Channels)"></select></label>
         </div>
-        <label>Treatment or condition<input asp-for="Input.Condition" list="treatments" /></label>
-        <datalist id="treatments">@foreach (var t in Model.Treatments) { <option value="@t"></option> }</datalist>
+        <label>Treatment or condition<input asp-for="Input.Condition" /></label>
         <label>Describe the problem briefly<textarea asp-for="Input.Description" rows="4"></textarea></label>
         @if (Model.Doctors.Count > 1 || Model.Locations.Count > 1)
         {

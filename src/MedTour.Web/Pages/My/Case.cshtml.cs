@@ -6,12 +6,14 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MedTour.Web.Pages.My;
 
-public class CaseModel(CaseService cases, ShortlistService shortlists, CallService calls, BusinessSettings settings) : AppPage
+public class CaseModel(CaseService cases, ShortlistService shortlists, CallService calls, BusinessSettings settings, FormService forms) : AppPage
 {
     public PatientCase Case { get; private set; } = null!;
     public long ReplyHours { get; private set; }
     public List<DateTimeOffset> Slots { get; private set; } = [];
     public long SlotChoices { get; private set; }
+    /// <summary>What was typed, kept when a form is sent back for correction.</summary>
+    public Dictionary<int, string?> Answers { get; private set; } = [];
 
     public async Task<IActionResult> OnGetAsync(string code)
     {
@@ -25,6 +27,14 @@ public class CaseModel(CaseService cases, ShortlistService shortlists, CallServi
 
     public Task<IActionResult> OnPostUploadAsync(string code, IFormFile? file, bool consent) =>
         ActAsync(code, () => cases.UploadReportAsync(Case, file, consent, Case.Patient.FullName), "File uploaded.");
+
+    public Task<IActionResult> OnPostFormAsync(string code, int formId, bool consent) =>
+        ActAsync(code, () =>
+        {
+            foreach (var key in Request.Form.Keys.Where(k => k.StartsWith("Answers[") && k.EndsWith(']')))
+                if (int.TryParse(key["Answers[".Length..^1], out var id)) Answers[id] = Request.Form[key];
+            return forms.SubmitAsync(Case, formId, Answers, Request.Form.Files, consent, BaseUrl);
+        }, "Thank you. Your answers are sent.");
 
     public Task<IActionResult> OnPostConsentAsync(string code, bool consent) =>
         ActAsync(code, () => consent ? shortlists.RecordShareConsentAsync(Case, Case.Patient.FullName) : Task.CompletedTask, "Thank you.");

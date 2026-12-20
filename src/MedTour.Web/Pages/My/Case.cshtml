@@ -1,5 +1,6 @@
 @page "{code}"
 @model MedTour.Web.Pages.My.CaseModel
+@using MedTour.Web.Data
 @{
     var c = Model.Case;
     ViewData["Title"] = c.Code;
@@ -23,6 +24,59 @@
         })</p>
     <p class="mut">@c.Condition &middot; sent @c.CreatedAt.ToString("d MMM yyyy")</p>
 </div>
+@foreach (var f in c.Forms.OrderBy(f => f.Id))
+{
+    <div class="card">
+        @if (f.SubmittedAt is not null)
+        {
+            <h2>Your answers</h2>
+            <partial name="_FormAnswers" model="f" />
+        }
+        else if (c.State != CaseState.Closed)
+        {
+            <h2>Please fill in: @f.Name</h2>
+            <form method="post" asp-page-handler="Form" asp-route-formId="@f.Id" enctype="multipart/form-data">
+                @foreach (var i in f.Items.OrderBy(i => i.Id))
+                {
+                    var name = $"Answers[{i.Id}]";
+                    var value = Model.Answers.GetValueOrDefault(i.Id);
+                    if (i.Kind == QuestionKind.Information)
+                    {
+                        <p class="info">@i.Text</p>
+                        @if (i.StoredName != "") { <p><a href="/case-form-files/@i.Id">@i.FileName</a></p> }
+                        continue;
+                    }
+                    <label>@i.Text@(i.Required ? "" : " (optional)")
+                        @if (i.Kind == QuestionKind.File)
+                        {
+                            <input type="file" name="Files[@i.Id]" accept=".pdf,.jpg,.jpeg,.png" required="@i.Required" />
+                        }
+                        else if (i.Choices.Length > 0)
+                        {
+                            <select name="@name" required="@i.Required">
+                                <option value="">Choose</option>
+                                @foreach (var choice in i.Choices) { <option value="@choice" selected="@(choice == value)">@choice</option> }
+                            </select>
+                        }
+                        else if (i.Kind == QuestionKind.LongText)
+                        {
+                            <textarea name="@name" rows="3" maxlength="2000" required="@i.Required">@value</textarea>
+                        }
+                        else
+                        {
+                            <input name="@name" maxlength="200" value="@value" required="@i.Required" />
+                        }
+                    </label>
+                }
+                @if (c.ReportConsentAt is null && f.Items.Any(i => i.Kind == QuestionKind.File))
+                {
+                    <label><input type="checkbox" name="consent" value="true" />I consent to my medical reports being used to arrange my treatment.</label>
+                }
+                <button>Send my answers</button>
+            </form>
+        }
+    </div>
+}
 @if (c.ShareConsentAt is null && c.State is CaseState.NewEnquiry or CaseState.AwaitingReports)
 {
     <div class="card">

@@ -15,6 +15,9 @@ public class AppDb(DbContextOptions<AppDb> options) : IdentityDbContext<AppUser>
     public DbSet<CaseReport> CaseReports => Set<CaseReport>();
     public DbSet<Testimonial> Testimonials => Set<Testimonial>();
     public DbSet<Treatment> Treatments => Set<Treatment>();
+    public DbSet<FormQuestion> FormQuestions => Set<FormQuestion>();
+    public DbSet<CaseForm> CaseForms => Set<CaseForm>();
+    public DbSet<CaseFormItem> CaseFormItems => Set<CaseFormItem>();
     public DbSet<Partner> Partners => Set<Partner>();
     public DbSet<Setting> Settings => Set<Setting>();
     public DbSet<LoginCode> LoginCodes => Set<LoginCode>();

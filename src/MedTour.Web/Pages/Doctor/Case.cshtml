@@ -14,6 +14,15 @@
     <pre>@c.Summary</pre>
 </div>
 <div class="card">
+    <h2>Treatment forms</h2>
+    @foreach (var f in c.Forms.OrderBy(f => f.Id))
+    {
+        if (f.SubmittedAt is null) { <div class="item">@f.Name <span class="tag">Waiting for the patient</span></div> }
+        else { <partial name="_FormAnswers" model="f" /> }
+    }
+    @if (c.State != CaseState.Closed) { <partial name="_SendForm" model="Model.FormChoices" /> }
+</div>
+<div class="card">
     <h2>Medical reports</h2>
     @foreach (var r in c.Reports.OrderBy(r => r.Id))
     {

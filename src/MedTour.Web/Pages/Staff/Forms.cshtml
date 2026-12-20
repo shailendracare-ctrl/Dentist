@@ -1,0 +1,43 @@
+@page
+@model MedTour.Web.Pages.Staff.FormsModel
+@{ ViewData["Title"] = "Enquiry forms"; }
+<h1>Enquiry forms</h1>
+<div asp-validation-summary="All"></div>
+<div class="card">
+    <p class="mut">Build a form for each treatment here. A coordinator or the doctor sends it to the patient after reading the enquiry. Forms already sent stay as they were.</p>
+    @if (Model.Treatments.Count == 0) { <p>There are no treatments yet. An admin adds them under Site content.</p> }
+    <p class="row">
+        @foreach (var t in Model.Treatments)
+        {
+            <a asp-page="Forms" asp-route-treatment="@t.Id">@t.Name (@t.Count)@(t.Published ? "" : ", hidden")</a>
+        }
+    </p>
+</div>
+@if (Model.Selected is { } selected)
+{
+    <h2>@selected.Name</h2>
+    @foreach (var q in Model.Questions)
+    {
+        <div class="card">
+            <form method="post" asp-page-handler="Save" asp-route-treatment="@selected.Id" enctype="multipart/form-data">
+                <input type="hidden" name="id" value="@q.Id" />
+                <partial name="_Question" model="q" />
+                <button class="alt">Save</button>
+            </form>
+            <div class="row">
+                @if (q != Model.Questions[0])
+                {
+                    <form method="post" asp-page-handler="Up" asp-route-treatment="@selected.Id" asp-route-id="@q.Id"><button class="link">Move up</button></form>
+                }
+                <form method="post" asp-page-handler="Delete" asp-route-treatment="@selected.Id" asp-route-id="@q.Id"><button class="link">Delete</button></form>
+            </div>
+        </div>
+    }
+    <div class="card">
+        <h3>Add a question, information or file request</h3>
+        <form method="post" asp-page-handler="Save" asp-route-treatment="@selected.Id" enctype="multipart/form-data">
+            <partial name="_Question" model="new MedTour.Web.Data.FormQuestion()" />
+            <button>Add to form</button>
+        </form>
+    </div>
+}

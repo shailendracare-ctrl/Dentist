@@ -19,6 +19,10 @@ builder.Services.AddIdentity<AppUser, IdentityRole>(o =>
     })
     .AddEntityFrameworkStores<AppDb>()
     .AddDefaultTokenProviders();
+// Offered to staff only once a Google OAuth client is set (Google:ClientId and Google:ClientSecret).
+if (config["Google:ClientId"] is { Length: > 0 } googleId && config["Google:ClientSecret"] is { Length: > 0 } googleSecret)
+    builder.Services.AddAuthentication().AddOAuth(GoogleSignIn.Scheme, "Google", o => GoogleSignIn.Configure(o, googleId, googleSecret));
+builder.Services.AddScoped<GoogleSignIn>();
 builder.Services.Configure<SecurityStampValidatorOptions>(o => o.ValidationInterval = TimeSpan.FromMinutes(1));
 builder.Services.ConfigureApplicationCookie(o =>
 {
@@ -78,6 +82,7 @@ builder.Services.AddSingleton<IEmailSender>(s =>
 var commsKey = config["Communication:ConnectionString"] is { Length: > 0 } own ? own : emailKey;
 if (!string.IsNullOrWhiteSpace(commsKey)) builder.Services.AddSingleton<ICommsTokens>(new AzureCommsTokens(commsKey));
 builder.Services.AddSingleton<DocumentStore>();
+builder.Services.AddScoped<FormService>();
 builder.Services.AddScoped<BusinessSettings>();
 builder.Services.AddScoped<SignInCodes>();
 builder.Services.AddScoped<PendingSignIn>();
@@ -159,6 +164,23 @@ app.MapGet("/documents/{id:int}", async (int id, ClaimsPrincipal user, AppDb db,
 }).RequireAuthorization();
 
 // A patient's report: that patient, the coordinating staff and a shortlisted doctor may open it. Staff and doctor views are logged.
+// Information files: in the editor for staff, and on a sent form for staff and that patient.
+app.MapGet("/form-files/{id:int}", async (int id, ClaimsPrincipal user, AppDb db, DocumentStore store) =>
+{
+    var item = await db.FormQuestions.FindAsync(id);
+    if (!(user.IsInRole(Roles.Admin) || user.IsInRole(Roles.Coordinator)) || item is null || item.StoredName == "") return Results.NotFound();
+    return Results.File(store.Open(item.StoredName), item.ContentType, item.FileName);
+}).RequireAuthorization();
+app.MapGet("/case-form-files/{id:int}", async (int id, ClaimsPrincipal user, AppDb db, DocumentStore store) =>
+{
+    var item = await db.CaseFormItems.Include(i => i.CaseForm).SingleOrDefaultAsync(i => i.Id == id);
+    if (item is null || item.StoredName == "") return Results.NotFound();
+    var me = user.FindFirstValue(ClaimTypes.NameIdentifier);
+    if (!(user.IsInRole(Roles.Admin) || user.IsInRole(Roles.Coordinator))
+        && !await db.Cases.AnyAsync(c => c.Id == item.CaseForm.PatientCaseId && c.PatientUserId == me)) return Results.NotFound();
+    return Results.File(store.Open(item.StoredName), item.ContentType, item.FileName);
+}).RequireAuthorization();
+
 app.MapGet("/reports/{id:int}", async (int id, ClaimsPrincipal user, AppDb db, DocumentStore store, AuditLog audit) =>
 {
     var report = await db.CaseReports.Include(r => r.Case).SingleOrDefaultAsync(r => r.Id == id);

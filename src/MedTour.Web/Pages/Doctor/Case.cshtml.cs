@@ -6,10 +6,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MedTour.Web.Pages.Doctor;
 
-public class CaseModel(CaseService cases, ShortlistService shortlists, AuditLog audit) : AppPage
+public class CaseModel(CaseService cases, ShortlistService shortlists, AuditLog audit, FormService forms) : AppPage
 {
     public PatientCase Case { get; private set; } = null!;
     public ShortlistEntry Entry { get; private set; } = null!;
+    public List<(int Id, string Name)> FormChoices { get; private set; } = [];
 
     public async Task<IActionResult> OnGetAsync(string code)
     {
@@ -21,6 +22,9 @@ public class CaseModel(CaseService cases, ShortlistService shortlists, AuditLog 
 
     public Task<IActionResult> OnPostOpinionAsync(string code, bool decline, string? opinion, string? quote, string? fee) =>
         ActAsync(code, () => shortlists.RespondAsync(Case, Entry, decline, opinion, quote, fee), "Your answer is saved.");
+
+    public Task<IActionResult> OnPostSendFormAsync(string code, int treatmentId) =>
+        ActAsync(code, () => forms.SendAsync(Case, treatmentId, Entry.Doctor.User.FullName, BaseUrl), "Form sent to the patient.");
 
     public Task<IActionResult> OnPostMessageAsync(string code, string? body) =>
         ActAsync(code, () => shortlists.MessageAsync(Case, Entry, body, fromDoctor: true, Entry.Doctor.User.FullName, BaseUrl), "Message sent.");
@@ -41,6 +45,7 @@ public class CaseModel(CaseService cases, ShortlistService shortlists, AuditLog 
         var entry = found?.Shortlist.FirstOrDefault(e => e.Doctor.UserId == me);
         if (found is null || entry is null || !ShortlistService.MayView(found, entry)) return false;
         (Case, Entry) = (found, entry);
+        FormChoices = await forms.AvailableAsync();
         return true;
     }
 }

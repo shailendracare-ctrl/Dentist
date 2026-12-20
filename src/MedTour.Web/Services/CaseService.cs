@@ -55,7 +55,7 @@ public class CaseService(AppDb db, UserManager<AppUser> users, Accounts accounts
             .Include(c => c.Shortlist).ThenInclude(e => e.Doctor).ThenInclude(d => d.User)
             .Include(c => c.Shortlist).ThenInclude(e => e.Doctor).ThenInclude(d => d.Clinics)
             .Include(c => c.Shortlist).ThenInclude(e => e.Messages)
-            .Include(c => c.Calls)
+            .Include(c => c.Calls).Include(c => c.Forms).ThenInclude(f => f.Items)
             .Include(c => c.Messages).Include(c => c.Reports).Include(c => c.Events).AsSplitQuery();
 
     /// <summary>A message or, for staff only, an internal note.</summary>

@@ -1,0 +1,8 @@
+@model MedTour.Web.Data.CaseForm
+<div class="item">
+    <h3>@Model.Name</h3>
+    @foreach (var i in Model.Items.OrderBy(i => i.Id).Where(i => i.Kind != MedTour.Web.Data.QuestionKind.Information))
+    {
+        <p><strong>@i.Text</strong><br /><span class="info">@(i.Answer == "" ? "Not answered" : i.Answer)</span></p>
+    }
+</div>

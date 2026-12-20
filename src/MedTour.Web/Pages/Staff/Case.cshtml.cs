@@ -6,11 +6,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MedTour.Web.Pages.Staff;
 
-public class CaseModel(CaseService cases, ShortlistService shortlists, CallService calls, AppDb db) : AppPage
+public class CaseModel(CaseService cases, ShortlistService shortlists, CallService calls, FormService forms, AppDb db) : AppPage
 {
     public List<SelectListItem> Doctors { get; private set; } = [];
     public List<DateTimeOffset> Slots { get; private set; } = [];
     public string Site => BaseUrl;
+    public List<(int Id, string Name)> FormChoices { get; private set; } = [];
     public PatientCase Case { get; private set; } = null!;
     private string Me => User.ToActor().Name;
 
@@ -30,6 +31,12 @@ public class CaseModel(CaseService cases, ShortlistService shortlists, CallServi
 
     public Task<IActionResult> OnPostRequestReportsAsync(string code) =>
         ActAsync(code, () => cases.RequestReportsAsync(Case, Me, BaseUrl), "Reports requested.");
+
+    public Task<IActionResult> OnPostSendFormAsync(string code, int treatmentId) =>
+        ActAsync(code, () => forms.SendAsync(Case, treatmentId, Me, BaseUrl), "Form sent to the patient.");
+
+    public Task<IActionResult> OnPostWithdrawFormAsync(string code, int formId) =>
+        ActAsync(code, () => forms.WithdrawAsync(Case, formId, Me), "Form withdrawn.");
 
     public Task<IActionResult> OnPostCloseAsync(string code, string? reason) =>
         ActAsync(code, () => cases.CloseAsync(Case, reason, Me), "Application closed.");
@@ -86,6 +93,7 @@ public class CaseModel(CaseService cases, ShortlistService shortlists, CallServi
         var found = await cases.WithDetails().SingleOrDefaultAsync(c => c.Code == code);
         if (found is null) return false;
         Case = found;
+        FormChoices = await forms.AvailableAsync();
         if (CallService.CanBook(Case)) Slots = await calls.FreeSlotsAsync(ShortlistService.Chosen(Case)!.Doctor);
         Doctors = [.. (await db.Doctors.Include(d => d.User).Include(d => d.Clinics)
                 .Where(d => d.Status == DoctorStatus.Approved && !d.User.Disabled).ToListAsync())

@@ -41,7 +41,6 @@ public class EnquiryModel(AppDb db, UserManager<AppUser> users, CaseService case
     [BindProperty] public Form Input { get; set; } = new();
     public long ReplyHours { get; private set; }
     public string? SignedInEmail { get; private set; }
-    public List<string> Treatments { get; private set; } = [];
     public List<SelectListItem> Doctors { get; private set; } = [];
     public List<string> Locations { get; private set; } = [];
     public IEnumerable<SelectListItem> Options(IEnumerable<string> values) => values.Select(v => new SelectListItem(v, v));
@@ -85,7 +84,6 @@ public class EnquiryModel(AppDb db, UserManager<AppUser> users, CaseService case
     private async Task<AppUser?> LoadAsync()
     {
         ReplyHours = await settings.GetAsync(BusinessSettings.ReplyHours);
-        Treatments = await db.Treatments.Where(t => t.Published).OrderBy(t => t.Name).Select(t => t.Name).ToListAsync();
         var approved = await db.Doctors.Include(d => d.User).Include(d => d.Clinics)
             .Where(d => d.Status == DoctorStatus.Approved && !d.User.Disabled).ToListAsync();
         Doctors = [.. approved.OrderBy(d => d.User.FullName).Select(d => new SelectListItem(

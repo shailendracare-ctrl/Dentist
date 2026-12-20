@@ -1,10 +1,18 @@
 @page
 @model StaffSignInModel
+@inject Microsoft.AspNetCore.Authentication.IAuthenticationSchemeProvider Schemes
 @{ ViewData["Title"] = "Staff sign in"; }
 <div class="card narrow">
     <h1>Staff sign in</h1>
     <p class="mut">For doctors, coordinators and admins.</p>
     <div asp-validation-summary="All"></div>
+    @if (await Schemes.GetSchemeAsync(GoogleSignIn.Scheme) is not null)
+    {
+        <form method="post" asp-page="ExternalLogin">
+            <button>Sign in with Google</button>
+        </form>
+        <p class="mut">Or with your password:</p>
+    }
     <form method="post">
         <label>Email<input name="email" type="email" required autocomplete="username" /></label>
         <label>Password<input name="password" type="password" required autocomplete="current-password" /></label>

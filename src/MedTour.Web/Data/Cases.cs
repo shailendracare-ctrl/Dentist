@@ -13,6 +13,7 @@ public class PatientCase
     public AppUser Patient { get; set; } = null!;
     public CaseState State { get; set; }
     public int FormVersion { get; set; } = 1;
+    public List<CaseForm> Forms { get; set; } = [];
     public DateTimeOffset CreatedAt { get; set; }
 
     public string Name { get; set; } = "";
