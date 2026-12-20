@@ -39,12 +39,28 @@ public class SignInTests
     }
 
     [Fact]
-    public async Task Unknown_email_looks_the_same_and_sends_nothing()
+    public async Task Unknown_email_looks_the_same_and_is_invited_to_enquire_once()
     {
         using var app = new App();
         var response = await app.Browser().PostAsync("/Account/PatientSignIn", new() { ["email"] = "nobody@test.local" });
         Assert.Equal("/Account/Code", response.Headers.Location?.ToString());
-        Assert.DoesNotContain(app.Outbox.Messages, m => m.To == "nobody@test.local");
+        await app.Browser().PostAsync("/Account/PatientSignIn", new() { ["email"] = "Nobody@test.local" });
+        var sent = Assert.Single(app.Outbox.Messages, m => m.To.Equals("nobody@test.local", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains("/Enquiry", sent.Body);
+        Assert.DoesNotContain("Your code", sent.Body);
+        // Staff addresses get no such email.
+        await app.Browser().PostAsync("/Account/PatientSignIn", new() { ["email"] = App.AdminEmail });
+        Assert.DoesNotContain(app.Outbox.Messages, m => m.To == App.AdminEmail);
+    }
+
+    [Fact]
+    public async Task A_patient_with_no_application_is_taken_to_the_enquiry_form()
+    {
+        using var app = new App();
+        var browser = app.Browser();
+        await browser.PostAsync("/Account/PatientSignIn", new() { ["email"] = App.PatientEmail });
+        await browser.PostAsync("/Account/Code", new() { ["code"] = app.LatestCode(App.PatientEmail) });
+        Assert.Equal("/Enquiry", (await browser.GetAsync("/My")).Headers.Location?.ToString());
     }
 
     [Fact]

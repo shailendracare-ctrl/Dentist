@@ -81,6 +81,7 @@ builder.Services.AddSingleton<IEmailSender>(s =>
 // Video uses the same Communication Services resource as email, unless a separate key is given.
 var commsKey = config["Communication:ConnectionString"] is { Length: > 0 } own ? own : emailKey;
 if (!string.IsNullOrWhiteSpace(commsKey)) builder.Services.AddSingleton<ICommsTokens>(new AzureCommsTokens(commsKey));
+builder.Services.AddMemoryCache();
 builder.Services.AddSingleton<DocumentStore>();
 builder.Services.AddScoped<FormService>();
 builder.Services.AddScoped<BusinessSettings>();

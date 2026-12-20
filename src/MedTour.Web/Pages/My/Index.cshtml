@@ -11,8 +11,4 @@
             @if (unread > 0) { <span class="tag">@unread new</span> }</p>
     </div>
 }
-@if (Model.Cases.Count == 0)
-{
-    <div class="card"><p>You have no application yet.</p></div>
-}
 <p><a asp-page="/Enquiry">Send a new enquiry</a></p>

@@ -46,6 +46,7 @@ a.button.alt { background:#fff; color:var(--pri); border:1px solid var(--pri); p
 .gallery .card { margin:0; }
 .person { text-align:center; }
 .face { border-radius:50%; object-fit:cover; }
+.initials { display:flex; align-items:center; justify-content:center; width:96px; height:96px; margin:0 auto; background:#e2f1ef; color:#0b6e69; font-size:32px; font-weight:600; }
 .place { width:100%; height:auto; aspect-ratio:16/10; object-fit:cover; border-radius:6px; }
 .thumb { object-fit:cover; display:block; }
 blockquote { margin:0 0 8px; }

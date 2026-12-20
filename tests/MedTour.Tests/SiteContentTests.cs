@@ -37,6 +37,19 @@ public class SiteContentTests
     }
 
     [Fact]
+    public async Task A_doctor_needs_no_photo_to_be_listed()
+    {
+        using var app = new App();
+        var id = await ShortlistTests.DoctorAsync(app, "plain@test.local", "Dr. Asha Verma");
+        await app.DbAsync(async db => db.Documents.Where(d => d.Kind == DocumentKind.Photo).ExecuteDelete());
+        var home = await app.Browser().HtmlAsync("/");
+        Assert.Contains(">AV</div>", home);
+        Assert.DoesNotContain($"/media/doctor/{id}", home);
+        var doctor = await app.DbAsync(db => db.Doctors.Include(d => d.Documents).SingleAsync());
+        Assert.DoesNotContain(DocumentKind.Photo, MedTour.Web.Services.DoctorService.Missing(doctor));
+    }
+
+    [Fact]
     public async Task Doctor_photo_must_be_a_picture_and_is_private_until_approval()
     {
         using var app = new App();

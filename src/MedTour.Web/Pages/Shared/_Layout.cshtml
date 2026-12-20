@@ -48,7 +48,7 @@
         }
         else
         {
-            <a asp-page="/Enquiry">Send an enquiry</a>
+            <a class="button alt" asp-page="/Account/StaffSignIn">Staff sign in</a>
             <a class="button" asp-page="/Account/PatientSignIn">Patient sign in</a>
         }
     </nav>
@@ -67,7 +67,6 @@
         @if (contacts.Email.Length > 0) { <a href="mailto:@contacts.Email">@contacts.Email</a> }
         @if (User.Identity?.IsAuthenticated != true)
         {
-            <a asp-page="/Doctor/Register">For doctors: join us</a>
             <a asp-page="/Account/StaffSignIn">Doctor and staff sign in</a>
         }
         @if (front && staffHome is not null) { <a asp-page="@staffHome">Back to my pages</a> }

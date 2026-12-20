@@ -55,7 +55,8 @@ public class DoctorService(AppDb db, DocumentStore store, BusinessSettings setti
     }
 
     public static DocumentKind[] Missing(DoctorProfile doctor) =>
-        [.. Enum.GetValues<DocumentKind>().Where(k => doctor.Documents.All(d => d.Kind != k))];
+        // A photo is welcome but not required: the site shows initials until there is one.
+        [.. Enum.GetValues<DocumentKind>().Where(k => k != DocumentKind.Photo && doctor.Documents.All(d => d.Kind != k))];
 
     public async Task SubmitAsync(DoctorProfile doctor, Actor actor)
     {

@@ -6,7 +6,7 @@
     <p>Tell us your health problem once. Your own coordinator helps you find a doctor, plan the visit and get home.</p>
     <p>
         <a class="button" asp-page="/Enquiry">Send an enquiry</a>
-        <a class="button alt" href="#doctors">See our doctors</a>
+        <a class="button alt" asp-page="/Doctor/Register">Doctors Join Us</a>
         @if (Model.Contacts.Any) { <a class="button alt" href="#contact">Contact us</a> }
     </p>
 </section>
@@ -70,6 +70,10 @@
             {
                 <img class="face" src="/media/doctor/@d.Id" alt="@d.User.FullName" width="96" height="96" />
             }
+            else
+            {
+                <div class="face initials" aria-hidden="true">@Initials(d.User.FullName)</div>
+            }
             <h3>@d.User.FullName</h3>
             <p>@d.Specialty<br />@string.Join("; ", d.Clinics.Select(c => c.Name + ", " + c.City))<br />@d.Languages</p>
             <p class="mut">@d.Qualifications</p>
@@ -131,3 +135,15 @@
 }
 
 <script src="~/strip.js" asp-append-version="true" defer></script>
+
+@functions {
+    // First letters of the first and last names, leaving out the title.
+    static string Initials(string name)
+    {
+        var words = name.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Where(x => x.TrimEnd('.').ToLowerInvariant() is not ("dr" or "prof")).ToList();
+        if (words.Count == 0) return "";
+        var letters = words.Count == 1 ? words[0][..1] : words[0][..1] + words[^1][..1];
+        return letters.ToUpperInvariant();
+    }
+}
