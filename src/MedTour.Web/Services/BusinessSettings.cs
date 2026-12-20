@@ -20,12 +20,12 @@ public class BusinessSettings(AppDb db)
     public static readonly SettingDef MaxUploadMb = new("MaxUploadMb", "Largest upload (MB)", 10, 1, 25, true);
     public static readonly SettingDef MaxVideoMb = new("MaxVideoMb", "Largest front-page video (MB)", 50, 1, 100, true);
     public static readonly SettingDef TestimonialsShown = new("TestimonialsShown", "Testimonials on the front page", 3, 1, 12, true);
-    public static readonly SettingDef ShortlistSize = new("ShortlistSize", "Doctors on a shortlist", 3, 1, 10, false);
+    public static readonly SettingDef ShortlistSize = new("ShortlistSize", "Doctors on a shortlist", 3, 1, 10, true);
     public static readonly SettingDef ReplyHours = new("ReplyHours", "Expected reply time (hours)", 24, 1, 240, true);
     public static readonly SettingDef EnquiriesPerDay = new("EnquiriesPerDay", "Enquiries accepted from one email address in a day", 3, 1, 20, true);
     public static readonly SettingDef MaxReportsPerCase = new("MaxReportsPerCase", "Files per application", 30, 1, 200, true);
     public static readonly SettingDef DepositUsdMinor = new("DepositUsdMinor", "Deposit (US cents)", 50_000, 0, 100_000_000, false);
-    public static readonly SettingDef MaxConsultFeeUsdMinor = new("MaxConsultFeeUsdMinor", "Highest consult fee (US cents)", 10_000, 0, 10_000_000, false);
+    public static readonly SettingDef MaxConsultFeeUsdMinor = new("MaxConsultFeeUsdMinor", "Highest consult fee (US cents)", 10_000, 0, 10_000_000, true);
 
     public static readonly SettingDef[] All =
         [CodeMinutes, CodeAttempts, CodesPerWindow, MaxUploadMb, MaxVideoMb, TestimonialsShown, ShortlistSize, ReplyHours, EnquiriesPerDay, MaxReportsPerCase, DepositUsdMinor, MaxConsultFeeUsdMinor];

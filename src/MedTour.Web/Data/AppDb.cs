@@ -10,6 +10,7 @@ public class AppDb(DbContextOptions<AppDb> options) : IdentityDbContext<AppUser>
     public DbSet<DoctorDocument> Documents => Set<DoctorDocument>();
     public DbSet<DoctorReview> DoctorReviews => Set<DoctorReview>();
     public DbSet<PatientCase> Cases => Set<PatientCase>();
+    public DbSet<ShortlistEntry> Shortlist => Set<ShortlistEntry>();
     public DbSet<CaseReport> CaseReports => Set<CaseReport>();
     public DbSet<Testimonial> Testimonials => Set<Testimonial>();
     public DbSet<Treatment> Treatments => Set<Treatment>();
@@ -26,6 +27,8 @@ public class AppDb(DbContextOptions<AppDb> options) : IdentityDbContext<AppUser>
         b.Entity<DoctorProfile>().HasMany(d => d.Clinics).WithMany(c => c.Doctors);
         b.Entity<LoginCode>().HasIndex(c => c.UserId);
         b.Entity<PatientCase>().HasIndex(c => c.Code).IsUnique();
+        b.Entity<ShortlistEntry>().HasIndex(e => new { e.PatientCaseId, e.DoctorProfileId }).IsUnique();
+        b.Entity<ShortlistEntry>().HasOne(e => e.Doctor).WithMany().HasForeignKey(e => e.DoctorProfileId).OnDelete(DeleteBehavior.Restrict);
         // An account with applications cannot be deleted from under them.
         b.Entity<PatientCase>().HasOne(c => c.Patient).WithMany().HasForeignKey(c => c.PatientUserId).OnDelete(DeleteBehavior.Restrict);
         b.Entity<PatientCase>().HasOne(c => c.PreferredDoctor).WithMany().HasForeignKey(c => c.PreferredDoctorId).OnDelete(DeleteBehavior.ClientSetNull);

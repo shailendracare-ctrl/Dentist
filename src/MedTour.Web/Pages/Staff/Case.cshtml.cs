@@ -1,12 +1,14 @@
 using MedTour.Web.Data;
 using MedTour.Web.Services;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 
 namespace MedTour.Web.Pages.Staff;
 
-public class CaseModel(CaseService cases) : AppPage
+public class CaseModel(CaseService cases, ShortlistService shortlists, AppDb db) : AppPage
 {
+    public List<SelectListItem> Doctors { get; private set; } = [];
     public PatientCase Case { get; private set; } = null!;
     private string Me => User.ToActor().Name;
 
@@ -14,6 +16,7 @@ public class CaseModel(CaseService cases) : AppPage
     {
         if (!await LoadAsync(code)) return NotFound();
         await cases.MarkReadAsync(Case, byPatient: false);
+        foreach (var e in Case.Shortlist) await shortlists.MarkReadAsync(e, byDoctor: false);
         return Page();
     }
 
@@ -32,6 +35,29 @@ public class CaseModel(CaseService cases) : AppPage
     public Task<IActionResult> OnPostReopenAsync(string code) =>
         ActAsync(code, () => cases.ReopenAsync(Case, Me), "Application reopened.");
 
+    public Task<IActionResult> OnPostConsentAsync(string code, bool consent) =>
+        ActAsync(code, () => consent ? shortlists.RecordShareConsentAsync(Case, Me) : Task.CompletedTask, "Consent recorded.");
+
+    public Task<IActionResult> OnPostAddDoctorAsync(string code, int doctorId, string? reason, string? interest, string? summary) =>
+        ActAsync(code, () => shortlists.AddAsync(Case, doctorId, reason, interest, summary, Me, BaseUrl), "Doctor added.");
+
+    public Task<IActionResult> OnPostWithdrawAsync(string code, int entryId) =>
+        ActAsync(code, () => shortlists.WithdrawAsync(Case, entryId, Me), "Doctor removed.");
+
+    public Task<IActionResult> OnPostDoctorMessageAsync(string code, int entryId, string? body) =>
+        ActAsync(code, () => Case.Shortlist.FirstOrDefault(e => e.Id == entryId && !e.Withdrawn) is { } e
+            ? shortlists.MessageAsync(Case, e, body, fromDoctor: false, Me, BaseUrl)
+            : throw new RuleException("That doctor is not on the shortlist."), "Message sent to the doctor.");
+
+    public Task<IActionResult> OnPostReleaseAsync(string code, string? recommendation) =>
+        ActAsync(code, () => shortlists.ReleaseAsync(Case, recommendation, Me, BaseUrl), "Options shown to the patient.");
+
+    public Task<IActionResult> OnPostFeeAsync(string code, string? reference) =>
+        ActAsync(code, () => shortlists.ConfirmFeeAsync(Case, reference, Me), "Fee confirmed.");
+
+    public Task<IActionResult> OnPostBackAsync(string code, string? reason) =>
+        ActAsync(code, () => shortlists.GoBackAsync(Case, reason, Me), "Moved back a step.");
+
     private async Task<IActionResult> ActAsync(string code, Func<Task> action, string done)
     {
         if (!await LoadAsync(code)) return NotFound();
@@ -45,6 +71,10 @@ public class CaseModel(CaseService cases) : AppPage
         var found = await cases.WithDetails().SingleOrDefaultAsync(c => c.Code == code);
         if (found is null) return false;
         Case = found;
+        Doctors = [.. (await db.Doctors.Include(d => d.User).Include(d => d.Clinics)
+                .Where(d => d.Status == DoctorStatus.Approved && !d.User.Disabled).ToListAsync())
+            .OrderBy(d => d.User.FullName)
+            .Select(d => new SelectListItem($"{d.User.FullName}, {d.Specialty} ({string.Join("; ", d.Clinics.Select(c => c.City))})", d.Id.ToString()))];
         return true;
     }
 }

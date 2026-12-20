@@ -1,6 +1,6 @@
 # MedTour
 
-A standalone medical tourism app (ASP.NET Core Razor Pages, .NET 10, SQL Server). Parts 1 and 2 of 4.
+A standalone medical tourism app (ASP.NET Core Razor Pages, .NET 10, SQL Server). Parts 1 and 2 of 4, and the first half of part 3.
 
 ## Run
 
@@ -37,4 +37,9 @@ review and approval, public doctor list, admin users, directory and settings.
 Patient enquiry without an account, application ID, patient status page, message thread with the coordinator
 and internal notes, medical report uploads with consent, coordinator case inbox, close and reopen.
 
-Doctor shortlists and opinions, video calls, payments and bookings come in later parts.
+## Done in part 3 so far
+
+Consent to share a case, shortlist with reasons, doctor opinions, quotes and call fees, private doctor and
+coordinator messages, options shown to the patient, the patient's choice, manual fee confirmation.
+
+Video calls, online payments and bookings come later.

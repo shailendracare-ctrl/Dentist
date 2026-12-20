@@ -13,10 +13,52 @@
             _ when CaseService.ReportsReceived(c) => $"We have your reports. A coordinator will review them and reply within {Model.ReplyHours} hours.",
             CaseState.NewEnquiry => $"A coordinator is reading your enquiry and will reply within {Model.ReplyHours} hours.",
             CaseState.AwaitingReports => "Please upload your medical reports below.",
+            CaseState.DoctorReview => "Doctors are reading your case. Your coordinator will show you their opinions.",
+            CaseState.OptionsPresented => "Your options are ready. Choose a doctor below.",
+            CaseState.AwaitingConsultFee => "Please pay the video call fee. Your coordinator will send you payment details.",
+            CaseState.DoctorChosen => "You have chosen your doctor. Your coordinator will arrange the video call.",
             _ => "This application is closed. Send a message if you want it reopened.",
         })</p>
     <p class="mut">@c.Condition &middot; sent @c.CreatedAt.ToString("d MMM yyyy")</p>
 </div>
+@if (c.ShareConsentAt is null && c.State is CaseState.NewEnquiry or CaseState.AwaitingReports)
+{
+    <div class="card">
+        <h2>Sharing your case with doctors</h2>
+        <form method="post" asp-page-handler="Consent">
+            <label><input type="checkbox" name="consent" value="true" required />I agree that a summary of my case and my medical reports are shared with the doctors my coordinator selects.</label>
+            <button>I agree</button>
+        </form>
+    </div>
+}
+@if (c.State is CaseState.OptionsPresented or CaseState.AwaitingConsultFee or CaseState.DoctorChosen)
+{
+    var choosing = c.State == CaseState.OptionsPresented;
+    <h2>@(choosing ? "Your options" : "Your doctor")</h2>
+    @if (choosing)
+    {
+        <div class="card"><h3>Your coordinator recommends</h3><pre>@c.Recommendation</pre></div>
+    }
+    <div class="gallery">
+        @foreach (var e in ShortlistService.Options(c).Where(e => choosing || e.Id == c.ChosenEntryId))
+        {
+            <div class="card">
+                <h3>@e.Doctor.User.FullName</h3>
+                <p>@e.Doctor.Specialty<br />@string.Join("; ", e.Doctor.Clinics.Select(k => k.Name + ", " + k.City))</p>
+                <p class="mut">@e.Doctor.Qualifications</p>
+                <p><strong>Treatment quote: @ShortlistService.Usd(e.QuoteUsdMinor)</strong><br />
+                    Video call: @(e.ConsultFeeUsdMinor == 0 ? "free" : ShortlistService.Usd(e.ConsultFeeUsdMinor))</p>
+                <pre>@e.Opinion</pre>
+                <p class="mut">Why suggested: @e.Reason</p>
+                @if (e.Interest != "") { <p class="notice">Our interest to tell you about: @e.Interest</p> }
+                @if (choosing)
+                {
+                    <form method="post" asp-page-handler="Choose" asp-route-entryId="@e.Id"><button>Choose this doctor</button></form>
+                }
+            </div>
+        }
+    </div>
+}
 <div class="card">
     <h2>Messages with your coordinator</h2>
     <partial name="_Messages" model="(c.Messages.Where(m => !m.Internal), true)" />
@@ -27,7 +69,7 @@
 </div>
 <div class="card">
     <h2>Medical reports</h2>
-    <p class="mut">PDF, JPG or PNG. Only you and our coordinator can open them.</p>
+    <p class="mut">PDF, JPG or PNG. You, our coordinator and, with your agreement, the doctors shortlisted for you can open them.</p>
     @foreach (var r in c.Reports.OrderBy(r => r.Id))
     {
         <div class="item"><a href="/reports/@r.Id">@r.FileName</a> <span class="mut">@r.UploadedAt.ToString("d MMM yyyy")</span></div>

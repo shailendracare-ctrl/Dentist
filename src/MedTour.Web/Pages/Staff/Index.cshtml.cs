@@ -17,7 +17,8 @@ public class IndexModel(CaseService cases, BusinessSettings settings, TimeProvid
             .Select(c =>
             {
                 var waiting = CaseService.WaitingSince(c);
-                return new Row(c, c.State == CaseState.Closed ? 0 : c.Messages.Count(m => m.FromPatient && m.ReadAt is null), waiting, waiting < late);
+                return new Row(c, c.State == CaseState.Closed ? 0 : c.Messages.Count(m => m.FromPatient && m.ReadAt is null)
+                    + c.Shortlist.Sum(e => e.Messages.Count(m => m.FromDoctor && m.ReadAt is null)), waiting, waiting < late);
             })
             // Unread and overdue first; among those waiting, the longest wait first.
             .OrderBy(r => r.Case.State == CaseState.Closed)

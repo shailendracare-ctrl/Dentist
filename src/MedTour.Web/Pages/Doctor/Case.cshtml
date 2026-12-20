@@ -1,0 +1,54 @@
+@page "{code}"
+@model MedTour.Web.Pages.Doctor.CaseModel
+@{
+    var c = Model.Case;
+    var e = Model.Entry;
+    ViewData["Title"] = c.Code;
+}
+<p><a asp-page="/Doctor/Cases">My cases</a></p>
+<h1>Application @c.Code</h1>
+<div asp-validation-summary="All"></div>
+<div class="card">
+    <p><strong>@c.Condition</strong></p>
+    <p class="mut">Country: @c.Country@(c.AgeRange == "" ? "" : " · Age " + c.AgeRange)@(c.Urgency == "" ? "" : " · " + c.Urgency)</p>
+    <pre>@c.Summary</pre>
+</div>
+<div class="card">
+    <h2>Medical reports</h2>
+    @foreach (var r in c.Reports.OrderBy(r => r.Id))
+    {
+        <div class="item"><a href="/reports/@r.Id">@r.FileName</a></div>
+    }
+</div>
+<div class="card">
+    <h2>Your opinion</h2>
+    @if (c.State == CaseState.DoctorReview)
+    {
+        <form method="post" asp-page-handler="Opinion">
+            <label>Opinion (the patient will read this)<textarea name="opinion" rows="6" maxlength="@CaseService.MaxMessageLength" required>@e.Opinion</textarea></label>
+            <div class="row">
+                <label>Treatment quote (US$)<input name="quote" inputmode="decimal" value="@(e.QuoteUsdMinor == 0 ? "" : (e.QuoteUsdMinor / 100m).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))" /></label>
+                <label>Video call fee (US$, 0 if free)<input name="fee" inputmode="decimal" value="@((e.ConsultFeeUsdMinor / 100m).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))" /></label>
+            </div>
+            <label><input type="checkbox" name="decline" value="true" checked="@e.Declined" />I cannot take this case (write why above)</label>
+            <button>@(e.RespondedAt is null ? "Send my answer" : "Update my answer")</button>
+        </form>
+    }
+    else if (e.RespondedAt is not null)
+    {
+        @if (!e.Declined) { <p>Quote @ShortlistService.Usd(e.QuoteUsdMinor) · Video call @(e.ConsultFeeUsdMinor == 0 ? "free" : ShortlistService.Usd(e.ConsultFeeUsdMinor))</p> }
+        <pre>@e.Opinion</pre>
+    }
+    else { <p class="mut">No answer was recorded.</p> }
+</div>
+<div class="card">
+    <h2>Messages with the coordinator</h2>
+    @foreach (var m in e.Messages.OrderBy(m => m.Id))
+    {
+        <div class="msg@(m.FromDoctor ? " mine" : "")"><div class="mut">@(m.FromDoctor ? "You" : "Coordinator") · @m.At.ToString("d MMM yyyy, HH:mm") UTC</div><pre>@m.Body</pre></div>
+    }
+    <form method="post" asp-page-handler="Message">
+        <label>Your message<textarea name="body" rows="3" maxlength="@CaseService.MaxMessageLength" required></textarea></label>
+        <button>Send</button>
+    </form>
+</div>

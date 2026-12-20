@@ -19,7 +19,7 @@
 <div class="card">
     <p><span class="tag">@CaseService.Status(c)</span></p>
     <div class="row">
-        @if (c.State == CaseState.NewEnquiry)
+        @if (c.State is CaseState.NewEnquiry or CaseState.DoctorReview)
         {
             <form method="post" asp-page-handler="RequestReports"><button>Request reports</button></form>
         }
@@ -38,6 +38,76 @@
     @foreach (var e in c.Events.OrderBy(e => e.Id))
     {
         <div class="mut">@e.At.ToString("d MMM yyyy, HH:mm") UTC &middot; @CaseService.Label(e.State) &middot; @e.ByName &middot; @e.Note</div>
+    }
+</div>
+<div class="card">
+    <h2>Doctors</h2>
+    @if (c.ShareConsentAt is null)
+    {
+        <p class="mut">The patient has not agreed to share their case with doctors. They can agree on their page.</p>
+        <form method="post" asp-page-handler="Consent">
+            <label><input type="checkbox" name="consent" value="true" required />The patient told me they agree.</label>
+            <button class="alt">Record consent</button>
+        </form>
+    }
+    @foreach (var e in c.Shortlist.Where(e => !e.Withdrawn).OrderBy(e => e.Id))
+    {
+        <div class="item">
+            <h3>@e.Doctor.User.FullName @if (c.ChosenEntryId == e.Id) { <span class="tag">Chosen by the patient</span> }</h3>
+            <p class="mut">Why: @e.Reason@(e.Interest == "" ? "" : " · Interest: " + e.Interest)</p>
+            @if (e.RespondedAt is null) { <p>No answer yet.</p> }
+            else if (e.Declined) { <p><span class="tag late">Declined</span></p><pre>@e.Opinion</pre> }
+            else
+            {
+                <p>Quote @ShortlistService.Usd(e.QuoteUsdMinor) · Video call @(e.ConsultFeeUsdMinor == 0 ? "free" : ShortlistService.Usd(e.ConsultFeeUsdMinor))</p>
+                <pre>@e.Opinion</pre>
+            }
+            @foreach (var m in e.Messages.OrderBy(m => m.Id))
+            {
+                <div class="msg@(m.FromDoctor ? "" : " mine")"><div class="mut">@m.ByName · @m.At.ToString("d MMM yyyy, HH:mm") UTC</div><pre>@m.Body</pre></div>
+            }
+            <form method="post" asp-page-handler="DoctorMessage" asp-route-entryId="@e.Id" class="row">
+                <label>Message to this doctor<input name="body" maxlength="@CaseService.MaxMessageLength" required /></label>
+                <button class="alt">Send</button>
+            </form>
+            @if (c.State == CaseState.DoctorReview)
+            {
+                <form method="post" asp-page-handler="Withdraw" asp-route-entryId="@e.Id"><button class="link">Remove from shortlist</button></form>
+            }
+        </div>
+    }
+    @if (c.State is CaseState.NewEnquiry or CaseState.AwaitingReports or CaseState.DoctorReview)
+    {
+        <form method="post" asp-page-handler="AddDoctor" class="item">
+            <label>Case summary for doctors (no name or contact details)<textarea name="summary" rows="3" required>@c.Summary</textarea></label>
+            <div class="row">
+                <label>Doctor<select name="doctorId" asp-items="Model.Doctors"></select></label>
+                <label>Why this doctor (the patient sees this)<input name="reason" maxlength="300" required /></label>
+                <label>Commercial interest to disclose, if any<input name="interest" maxlength="300" /></label>
+            </div>
+            <button>Add to shortlist</button>
+        </form>
+    }
+    @if (c.State == CaseState.DoctorReview)
+    {
+        <form method="post" asp-page-handler="Release" class="item">
+            <label>Your recommendation and reasons (the patient sees this)<textarea name="recommendation" rows="3" required>@c.Recommendation</textarea></label>
+            <button>Show options to the patient</button>
+        </form>
+    }
+    @if (c.State == CaseState.AwaitingConsultFee)
+    {
+        <form method="post" asp-page-handler="Fee" class="row item">
+            <label>Payment reference for the fee you received<input name="reference" maxlength="100" required /></label>
+            <button>Confirm fee received</button>
+        </form>
+    }
+    @if (c.State is CaseState.OptionsPresented or CaseState.AwaitingConsultFee or CaseState.DoctorChosen)
+    {
+        <form method="post" asp-page-handler="Back" class="row item">
+            <label>Reason for going back a step<input name="reason" maxlength="300" required /></label>
+            <button class="alt">Go back a step</button>
+        </form>
     }
 </div>
 <div class="card">

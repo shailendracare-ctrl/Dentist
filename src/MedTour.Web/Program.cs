@@ -83,6 +83,7 @@ builder.Services.AddScoped<SiteContent>();
 builder.Services.AddScoped<Accounts>();
 builder.Services.AddScoped<DoctorService>();
 builder.Services.AddScoped<CaseService>();
+builder.Services.AddScoped<ShortlistService>();
 
 var app = builder.Build();
 
@@ -147,15 +148,23 @@ app.MapGet("/documents/{id:int}", async (int id, ClaimsPrincipal user, AppDb db,
     return mayOpen ? Results.File(store.Open(doc!.StoredName), doc.ContentType, doc.FileName) : Results.NotFound();
 }).RequireAuthorization();
 
-// A patient's report: only that patient and the coordinating staff may open it, and staff views are logged.
+// A patient's report: that patient, the coordinating staff and a shortlisted doctor may open it. Staff and doctor views are logged.
 app.MapGet("/reports/{id:int}", async (int id, ClaimsPrincipal user, AppDb db, DocumentStore store, AuditLog audit) =>
 {
     var report = await db.CaseReports.Include(r => r.Case).SingleOrDefaultAsync(r => r.Id == id);
     if (report is null) return Results.NotFound();
     var staff = user.IsInRole(Roles.Admin) || user.IsInRole(Roles.Coordinator);
-    if (!staff && !(user.IsInRole(Roles.Patient) && report.Case.PatientUserId == user.FindFirstValue(ClaimTypes.NameIdentifier)))
+    var me = user.FindFirstValue(ClaimTypes.NameIdentifier);
+    var doctor = false;
+    if (user.IsInRole(Roles.Doctor))
+    {
+        var entry = await db.Shortlist.Include(e => e.Case).Include(e => e.Doctor).ThenInclude(d => d.User)
+            .SingleOrDefaultAsync(e => e.PatientCaseId == report.PatientCaseId && e.Doctor.UserId == me);
+        doctor = entry is not null && ShortlistService.MayView(entry.Case, entry);
+    }
+    if (!staff && !doctor && !(user.IsInRole(Roles.Patient) && report.Case.PatientUserId == me))
         return Results.NotFound();
-    if (staff) await audit.AddAsync(user.Identity?.Name ?? "", $"{report.Case.Code}: opened report {report.Id}");
+    if (staff || doctor) await audit.AddAsync(user.Identity?.Name ?? "", $"{report.Case.Code}: opened report {report.Id}");
     return Results.File(store.Open(report.StoredName), report.ContentType, report.FileName);
 }).RequireAuthorization();
 

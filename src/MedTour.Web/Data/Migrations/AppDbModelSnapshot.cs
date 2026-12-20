@@ -307,6 +307,41 @@ namespace MedTour.Web.Data.Migrations
                     b.ToTable("Documents");
                 });
 
+            modelBuilder.Entity("MedTour.Web.Data.DoctorMessage", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ByName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("FromDoctor")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTimeOffset?>("ReadAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("ShortlistEntryId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ShortlistEntryId");
+
+                    b.ToTable("DoctorMessage");
+                });
+
             modelBuilder.Entity("MedTour.Web.Data.DoctorProfile", b =>
                 {
                     b.Property<int>("Id")
@@ -469,6 +504,9 @@ namespace MedTour.Web.Data.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<int?>("ChosenEntryId")
+                        .HasColumnType("int");
+
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasColumnType("nvarchar(450)");
@@ -498,6 +536,9 @@ namespace MedTour.Web.Data.Migrations
                     b.Property<string>("Email")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTimeOffset?>("FeePaidAt")
+                        .HasColumnType("datetimeoffset");
 
                     b.Property<string>("ForWhom")
                         .IsRequired()
@@ -533,7 +574,14 @@ namespace MedTour.Web.Data.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("Recommendation")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<DateTimeOffset?>("ReportConsentAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset?>("ShareConsentAt")
                         .HasColumnType("datetimeoffset");
 
                     b.Property<string>("Source")
@@ -542,6 +590,10 @@ namespace MedTour.Web.Data.Migrations
 
                     b.Property<int>("State")
                         .HasColumnType("int");
+
+                    b.Property<string>("Summary")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("TravelWindow")
                         .IsRequired()
@@ -575,6 +627,57 @@ namespace MedTour.Web.Data.Migrations
                     b.HasKey("Key");
 
                     b.ToTable("Settings");
+                });
+
+            modelBuilder.Entity("MedTour.Web.Data.ShortlistEntry", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<long>("ConsultFeeUsdMinor")
+                        .HasColumnType("bigint");
+
+                    b.Property<bool>("Declined")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("DoctorProfileId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Interest")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Opinion")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("PatientCaseId")
+                        .HasColumnType("int");
+
+                    b.Property<long>("QuoteUsdMinor")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTimeOffset?>("RespondedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<bool>("Withdrawn")
+                        .HasColumnType("bit");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DoctorProfileId");
+
+                    b.HasIndex("PatientCaseId", "DoctorProfileId")
+                        .IsUnique();
+
+                    b.ToTable("Shortlist");
                 });
 
             modelBuilder.Entity("MedTour.Web.Data.Testimonial", b =>
@@ -833,6 +936,15 @@ namespace MedTour.Web.Data.Migrations
                     b.Navigation("Doctor");
                 });
 
+            modelBuilder.Entity("MedTour.Web.Data.DoctorMessage", b =>
+                {
+                    b.HasOne("MedTour.Web.Data.ShortlistEntry", null)
+                        .WithMany("Messages")
+                        .HasForeignKey("ShortlistEntryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("MedTour.Web.Data.DoctorProfile", b =>
                 {
                     b.HasOne("MedTour.Web.Data.AppUser", "User")
@@ -868,6 +980,25 @@ namespace MedTour.Web.Data.Migrations
                     b.Navigation("Patient");
 
                     b.Navigation("PreferredDoctor");
+                });
+
+            modelBuilder.Entity("MedTour.Web.Data.ShortlistEntry", b =>
+                {
+                    b.HasOne("MedTour.Web.Data.DoctorProfile", "Doctor")
+                        .WithMany()
+                        .HasForeignKey("DoctorProfileId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("MedTour.Web.Data.PatientCase", "Case")
+                        .WithMany("Shortlist")
+                        .HasForeignKey("PatientCaseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Case");
+
+                    b.Navigation("Doctor");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
@@ -935,6 +1066,13 @@ namespace MedTour.Web.Data.Migrations
                     b.Navigation("Messages");
 
                     b.Navigation("Reports");
+
+                    b.Navigation("Shortlist");
+                });
+
+            modelBuilder.Entity("MedTour.Web.Data.ShortlistEntry", b =>
+                {
+                    b.Navigation("Messages");
                 });
 #pragma warning restore 612, 618
         }

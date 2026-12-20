@@ -1,0 +1,21 @@
+@page
+@model MedTour.Web.Pages.Doctor.CasesModel
+@{ ViewData["Title"] = "My cases"; }
+<h1>My cases</h1>
+<div class="card scroll">
+    <table>
+        <tr><th>Application</th><th>Treatment</th><th>Your answer</th></tr>
+        @foreach (var e in Model.Entries)
+        {
+            <tr>
+                <td><a asp-page="/Doctor/Case" asp-route-code="@e.Case.Code">@e.Case.Code</a></td>
+                <td>@e.Case.Condition</td>
+                <td>
+                    @(e.Case.ChosenEntryId == e.Id ? "The patient chose you" : e.RespondedAt is null ? "Waiting for you" : e.Declined ? "Declined" : "Sent")
+                    @if (e.Messages.Any(m => !m.FromDoctor && m.ReadAt is null)) { <span class="tag">New message</span> }
+                </td>
+            </tr>
+        }
+    </table>
+    @if (Model.Entries.Count == 0) { <p class="mut">No cases yet.</p> }
+</div>

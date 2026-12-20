@@ -1,7 +1,7 @@
 namespace MedTour.Web.Data;
 
-/// <summary>Where an application is. Later parts of the build add the states between these.</summary>
-public enum CaseState { NewEnquiry, AwaitingReports, Closed }
+/// <summary>Where an application is. Stored as a number: add new states at the end only.</summary>
+public enum CaseState { NewEnquiry, AwaitingReports, Closed, DoctorReview, OptionsPresented, AwaitingConsultFee, DoctorChosen }
 
 /// <summary>One application: the enquiry as submitted, and everything recorded against its ID since.</summary>
 public class PatientCase
@@ -38,6 +38,15 @@ public class PatientCase
     /// <summary>Separate consent for medical reports, given with the first upload.</summary>
     public DateTimeOffset? ReportConsentAt { get; set; }
 
+    /// <summary>Consent to share the summary and reports with the shortlisted doctors.</summary>
+    public DateTimeOffset? ShareConsentAt { get; set; }
+    /// <summary>What shortlisted doctors read. It is written by the coordinator and holds no contact details.</summary>
+    public string Summary { get; set; } = "";
+    public string Recommendation { get; set; } = "";
+    public int? ChosenEntryId { get; set; }
+    public DateTimeOffset? FeePaidAt { get; set; }
+
+    public List<ShortlistEntry> Shortlist { get; set; } = [];
     public List<CaseMessage> Messages { get; set; } = [];
     public List<CaseReport> Reports { get; set; } = [];
     public List<CaseEvent> Events { get; set; } = [];
@@ -78,4 +87,36 @@ public class CaseEvent
     public string ByName { get; set; } = "";
     public string Note { get; set; } = "";
     public DateTimeOffset At { get; set; }
+}
+
+/// <summary>A doctor on an application's shortlist, with their answer. Money is in US cents.</summary>
+public class ShortlistEntry
+{
+    public int Id { get; set; }
+    public int PatientCaseId { get; set; }
+    public PatientCase Case { get; set; } = null!;
+    public int DoctorProfileId { get; set; }
+    public DoctorProfile Doctor { get; set; } = null!;
+    public string Reason { get; set; } = "";
+    /// <summary>A commercial interest in the clinic, shown to the patient.</summary>
+    public string Interest { get; set; } = "";
+    public bool Withdrawn { get; set; }
+    public DateTimeOffset? RespondedAt { get; set; }
+    public bool Declined { get; set; }
+    public string Opinion { get; set; } = "";
+    public long QuoteUsdMinor { get; set; }
+    public long ConsultFeeUsdMinor { get; set; }
+    public List<DoctorMessage> Messages { get; set; } = [];
+}
+
+/// <summary>Coordinator and one doctor about one application. The patient never sees these.</summary>
+public class DoctorMessage
+{
+    public int Id { get; set; }
+    public int ShortlistEntryId { get; set; }
+    public bool FromDoctor { get; set; }
+    public string ByName { get; set; } = "";
+    public string Body { get; set; } = "";
+    public DateTimeOffset At { get; set; }
+    public DateTimeOffset? ReadAt { get; set; }
 }

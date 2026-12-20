@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace MedTour.Web.Pages.My;
 
-public class CaseModel(CaseService cases, BusinessSettings settings) : AppPage
+public class CaseModel(CaseService cases, ShortlistService shortlists, BusinessSettings settings) : AppPage
 {
     public PatientCase Case { get; private set; } = null!;
     public long ReplyHours { get; private set; }
@@ -23,6 +23,12 @@ public class CaseModel(CaseService cases, BusinessSettings settings) : AppPage
 
     public Task<IActionResult> OnPostUploadAsync(string code, IFormFile? file, bool consent) =>
         ActAsync(code, () => cases.UploadReportAsync(Case, file, consent, Case.Patient.FullName), "File uploaded.");
+
+    public Task<IActionResult> OnPostConsentAsync(string code, bool consent) =>
+        ActAsync(code, () => consent ? shortlists.RecordShareConsentAsync(Case, Case.Patient.FullName) : Task.CompletedTask, "Thank you.");
+
+    public Task<IActionResult> OnPostChooseAsync(string code, int entryId) =>
+        ActAsync(code, () => shortlists.ChooseAsync(Case, entryId, Case.Patient.FullName), "Your choice is saved.");
 
     private async Task<IActionResult> ActAsync(string code, Func<Task> action, string done)
     {

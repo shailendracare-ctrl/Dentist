@@ -52,6 +52,9 @@ public class CaseService(AppDb db, UserManager<AppUser> users, Accounts accounts
 
     public IQueryable<PatientCase> WithDetails() =>
         db.Cases.Include(c => c.Patient).Include(c => c.PreferredDoctor!).ThenInclude(d => d.User)
+            .Include(c => c.Shortlist).ThenInclude(e => e.Doctor).ThenInclude(d => d.User)
+            .Include(c => c.Shortlist).ThenInclude(e => e.Doctor).ThenInclude(d => d.Clinics)
+            .Include(c => c.Shortlist).ThenInclude(e => e.Messages)
             .Include(c => c.Messages).Include(c => c.Reports).Include(c => c.Events).AsSplitQuery();
 
     /// <summary>A message or, for staff only, an internal note.</summary>
@@ -100,7 +103,8 @@ public class CaseService(AppDb db, UserManager<AppUser> users, Accounts accounts
 
     public async Task RequestReportsAsync(PatientCase c, string byName, string baseUrl)
     {
-        if (c.State != CaseState.NewEnquiry) throw new RuleException("Reports can be requested from a new enquiry only.");
+        if (c.State is not (CaseState.NewEnquiry or CaseState.DoctorReview))
+            throw new RuleException("Reports can be requested from a new enquiry or during doctor review.");
         await ChangeAsync(c, CaseState.AwaitingReports, ReportsRequested, byName);
         await AddMessageAsync(c, "Please upload your medical reports on this page.", fromPatient: false, note: false, byName, baseUrl);
     }
@@ -132,13 +136,17 @@ public class CaseService(AppDb db, UserManager<AppUser> users, Accounts accounts
     {
         CaseState.NewEnquiry => "New enquiry",
         CaseState.AwaitingReports => "Awaiting reports",
+        CaseState.DoctorReview => "Doctor review",
+        CaseState.OptionsPresented => "Options presented",
+        CaseState.AwaitingConsultFee => "Awaiting consult fee",
+        CaseState.DoctorChosen => "Doctor chosen",
         _ => "Closed",
     };
 
     /// <summary>Files have arrived (since the last request for them) and nothing further has happened yet.</summary>
     public static bool ReportsReceived(PatientCase c)
     {
-        if (c.State == CaseState.Closed) return false;
+        if (c.State is not (CaseState.NewEnquiry or CaseState.AwaitingReports)) return false;
         var asked = c.Events.LastOrDefault(e => e.Note == ReportsRequested)?.At;
         return c.Reports.Any(r => asked is null || r.UploadedAt >= asked);
     }
