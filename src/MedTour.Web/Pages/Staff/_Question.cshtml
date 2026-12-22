@@ -1,18 +1,22 @@
 @model MedTour.Web.Data.FormQuestion
-<label>Question or information<textarea name="text" rows="2" maxlength="1000" required>@Model.Text</textarea></label>
-<div class="row">
-    <label>Type<select name="kind">
-        @foreach (var k in Enum.GetValues<MedTour.Web.Data.QuestionKind>())
-        {
-            <option value="@k" selected="@(k == Model.Kind)">@MedTour.Web.Pages.Staff.FormsModel.Label(k)</option>
-        }
-    </select></label>
-    <label>Choices, one per line (for "Choose from a list")<textarea name="options" rows="3" maxlength="1000">@Model.Options</textarea></label>
+<label>Type<select name="kind">
+    @foreach (var k in Enum.GetValues<MedTour.Web.Data.QuestionKind>())
+    {
+        <option value="@k" selected="@(k == Model.Kind)">@MedTour.Web.Pages.Staff.FormsModel.Label(k)</option>
+    }
+</select></label>
+<label><span data-wording>Question or information</span><textarea name="text" rows="2" maxlength="1000" required>@Model.Text</textarea></label>
+<label data-for="Choice">Choices, one per line<textarea name="options" rows="3" maxlength="1000">@Model.Options</textarea></label>
+<label data-for="ShortText LongText Choice YesNo File"><input type="checkbox" name="required" value="true" checked="@Model.Required" />The patient must answer</label>
+<div data-for="Information">
+    <label>A file for the patient to read, if you like (PDF, JPG or PNG)<input type="file" name="file" accept=".pdf,.jpg,.jpeg,.png" /></label>
+    @if (Model.StoredName != "")
+    {
+        <p><a href="/form-files/@Model.Id" data-file>@Model.FileName</a></p>
+        <label><input type="checkbox" name="removeFile" value="true" />Remove this file</label>
+    }
 </div>
-<label><input type="checkbox" name="required" value="true" checked="@Model.Required" />The patient must answer</label>
-<label>Your file for patients to read (information only: PDF, JPG or PNG)<input type="file" name="file" accept=".pdf,.jpg,.jpeg,.png" /></label>
-@if (Model.StoredName != "")
-{
-    <p><a href="/form-files/@Model.Id">@Model.FileName</a></p>
-    <label><input type="checkbox" name="removeFile" value="true" />Remove this file</label>
-}
+<div class="preview" hidden>
+    <span class="tag">Patient sees</span>
+    <div data-preview></div>
+</div>

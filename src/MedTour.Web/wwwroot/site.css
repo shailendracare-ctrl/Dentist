@@ -109,3 +109,5 @@ fieldset[hidden] { display:none; }
 .entry { border-top:1px solid var(--line); padding:10px 0; }
 .entry summary { cursor:pointer; margin-bottom:8px; }
 .entry .thumb { flex:none; width:80px; height:50px; object-fit:cover; }
+[hidden] { display:none !important; }
+.preview { border:1px dashed var(--line); border-radius:6px; padding:12px; margin:8px 0 12px; }
