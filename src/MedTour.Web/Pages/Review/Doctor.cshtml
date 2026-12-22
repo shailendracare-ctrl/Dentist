@@ -52,6 +52,19 @@
     </div>
 }
 <div class="card">
+    <h2>Treatments</h2>
+    <p class="mut">Tick the ones you have checked this doctor performs. Only these appear on the site.</p>
+    <form method="post" asp-page-handler="Treatments" asp-route-id="@d.Id">
+        @foreach (var t in Model.Choices)
+        {
+            var claim = d.Treatments.FirstOrDefault(x => x.TreatmentId == t.Id);
+            <label><input type="checkbox" name="treatments" value="@t.Id" checked="@(claim is { Confirmed: true })" />@t.Name (@t.Specialty)
+                @if (claim is { Confirmed: false }) { <span class="tag late">Doctor says they do this</span> }</label>
+        }
+        @if (Model.Choices.Count == 0) { <p class="mut">No treatments are listed yet.</p> } else { <button class="alt">Confirm ticked</button> }
+    </form>
+</div>
+<div class="card">
     <h2>History</h2>
     @foreach (var r in d.Reviews.OrderByDescending(r => r.At))
     {

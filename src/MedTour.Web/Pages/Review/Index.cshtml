@@ -10,7 +10,7 @@
             <tr>
                 <td>@d.User.FullName<div class="mut">@d.User.Email</div></td>
                 <td>@d.Specialty</td>
-                <td><span class="tag">@d.Status</span></td>
+                <td><span class="tag">@d.Status</span>@if (d.Treatments.Any(t => !t.Confirmed)) { <span class="tag late">Treatments to confirm</span> }</td>
                 <td><a asp-page="Doctor" asp-route-id="@d.Id">Open</a></td>
             </tr>
         }

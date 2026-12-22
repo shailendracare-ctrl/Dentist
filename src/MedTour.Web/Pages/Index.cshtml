@@ -41,7 +41,11 @@
                 }
                 <h3>@t.Name</h3>
                 <p>@t.Description</p>
-                @if (Model.Specialties.Contains(t.Specialty, StringComparer.OrdinalIgnoreCase))
+                @if (Model.AllDoctors.Any(d => d.Treatments.Any(x => x.Confirmed && x.TreatmentId == t.Id)))
+                {
+                    <a asp-page="/Index" asp-route-treatment="@t.Id" asp-fragment="doctors">See doctors for this treatment</a>
+                }
+                else if (Model.Specialties.Contains(t.Specialty, StringComparer.OrdinalIgnoreCase))
                 {
                     <a asp-page="/Index" asp-route-specialty="@t.Specialty" asp-fragment="doctors">See @t.Specialty doctors</a>
                 }
@@ -52,6 +56,10 @@
 
 <h2 id="doctors">Our doctors</h2>
 <p class="mut">We check each doctor's degree, licence and identity before they are listed.</p>
+@if (Model.Chosen is not null)
+{
+    <p>Doctors for <strong>@Model.Chosen.Name</strong> &middot; <a href="/#doctors">Show all</a></p>
+}
 @if (Model.Specialties.Count > 1)
 {
     <p class="chips">
@@ -77,6 +85,8 @@
             <h3>@d.User.FullName</h3>
             <p>@d.Specialty<br />@string.Join("; ", d.Clinics.Select(c => c.Name + ", " + c.City))<br />@d.Languages</p>
             <p class="mut">@d.Qualifications</p>
+            @{ var does = d.Treatments.Where(x => x.Confirmed && x.Treatment.Published).Select(x => x.Treatment.Name).Order().ToList(); }
+            @if (does.Count > 0) { <p>Performs: @string.Join(", ", does)</p> }
             <p>@d.Bio</p>
         </div>
     }

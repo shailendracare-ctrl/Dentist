@@ -9,8 +9,14 @@ public class IndexModel(AppDb db, SiteContent site, BusinessSettings settings) :
 {
     [BindProperty(SupportsGet = true)] public string? Specialty { get; set; }
 
+    [BindProperty(SupportsGet = true)] public int? Treatment { get; set; }
+    /// <summary>The treatment the doctors are filtered by, if any.</summary>
+    public Treatment? Chosen { get; private set; }
+
     public List<string> Specialties { get; private set; } = [];
     public List<DoctorProfile> Doctors { get; private set; } = [];
+    /// <summary>Every listed doctor, whatever the filter.</summary>
+    public List<DoctorProfile> AllDoctors { get; private set; } = [];
     public List<Clinic> Clinics { get; private set; } = [];
     public List<Treatment> Treatments { get; private set; } = [];
     public List<Testimonial> Testimonials { get; private set; } = [];
@@ -19,7 +25,8 @@ public class IndexModel(AppDb db, SiteContent site, BusinessSettings settings) :
 
     public async Task OnGetAsync()
     {
-        var approved = await db.Doctors.Include(d => d.User).Include(d => d.Clinics).Include(d => d.Documents).AsSplitQuery()
+        var approved = await db.Doctors.Include(d => d.User).Include(d => d.Clinics).Include(d => d.Documents)
+            .Include(d => d.Treatments).ThenInclude(t => t.Treatment).AsSplitQuery()
             .Where(d => d.Status == DoctorStatus.Approved && !d.User.Disabled)
             .OrderBy(d => d.User.FullName).ToListAsync();
 
@@ -29,8 +36,11 @@ public class IndexModel(AppDb db, SiteContent site, BusinessSettings settings) :
         var hidden = treatments.GroupBy(t => t.Specialty, StringComparer.OrdinalIgnoreCase)
             .Where(g => g.All(t => !t.Published)).Select(g => g.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
         approved = [.. approved.Where(d => !hidden.Contains(d.Specialty))];
+        AllDoctors = approved;
         Specialties = [.. approved.Select(d => d.Specialty).Distinct().Order()];
         Doctors = [.. approved.Where(d => Specialty == null || string.Equals(d.Specialty, Specialty, StringComparison.OrdinalIgnoreCase))];
+        Chosen = treatments.FirstOrDefault(t => t.Id == Treatment && t.Published);
+        if (Chosen is not null) Doctors = [.. Doctors.Where(d => d.Treatments.Any(x => x.Confirmed && x.TreatmentId == Chosen.Id))];
         // Only clinics where a patient can actually be treated.
         Clinics = [.. approved.SelectMany(d => d.Clinics).Distinct().OrderBy(c => c.City).ThenBy(c => c.Name)];
         Treatments = [.. treatments.Where(t => t.Published)];

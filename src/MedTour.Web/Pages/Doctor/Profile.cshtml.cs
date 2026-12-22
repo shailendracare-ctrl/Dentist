@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using MedTour.Web.Data;
 using MedTour.Web.Services;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace MedTour.Web.Pages.Doctor;
 
@@ -19,11 +20,15 @@ public class ProfileModel(DoctorService doctors, AppDb db) : AppPage
 
     [BindProperty] public Form Input { get; set; } = new();
     public List<Clinic> Clinics { get; private set; } = [];
+    public List<Treatment> Choices { get; private set; } = [];
+    public List<DoctorTreatment> Ticked { get; private set; } = [];
 
     private async Task<DoctorProfile> LoadAsync()
     {
         var d = await doctors.ForUserAsync(User.ToActor().Id);
         Clinics = d.Clinics;
+        Ticked = d.Treatments;
+        Choices = await db.Treatments.OrderBy(t => t.Specialty).ThenBy(t => t.Name).ToListAsync();
         return d;
     }
 
@@ -44,6 +49,13 @@ public class ProfileModel(DoctorService doctors, AppDb db) : AppPage
         await doctors.UpdateDetailsAsync(d, new(Input.Specialty.Trim(), Input.RegistrationNumber.Trim(), Input.MedicalCouncil.Trim(),
             Input.Languages.Trim(), Input.Qualifications.Trim(), Input.Bio?.Trim() ?? ""), User.ToActor());
         Notice = "Saved.";
+        return RedirectToPage();
+    }
+
+    public async Task<IActionResult> OnPostTreatmentsAsync(List<int> treatments)
+    {
+        await doctors.ClaimTreatmentsAsync(await LoadAsync(), treatments);
+        Notice = "Saved. New treatments show once a coordinator confirms them.";
         return RedirectToPage();
     }
 

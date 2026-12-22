@@ -13,10 +13,31 @@ public record Actor(string Id, string Name);
 public class DoctorService(AppDb db, DocumentStore store, BusinessSettings settings, IEmailSender email, AuditLog audit, TimeProvider time)
 {
     public IQueryable<DoctorProfile> WithDetails() =>
-        db.Doctors.Include(d => d.User).Include(d => d.Clinics).Include(d => d.Documents).Include(d => d.Reviews).AsSplitQuery();
+        db.Doctors.Include(d => d.User).Include(d => d.Clinics).Include(d => d.Documents).Include(d => d.Reviews)
+            .Include(d => d.Treatments).ThenInclude(t => t.Treatment).AsSplitQuery();
 
     public async Task<DoctorProfile> ForUserAsync(string userId) =>
         await WithDetails().SingleOrDefaultAsync(d => d.UserId == userId) ?? throw new RuleException("No doctor profile for this account.");
+
+    /// <summary>The doctor's own ticks. A new one waits for a reviewer; one already confirmed stays so.</summary>
+    public async Task ClaimTreatmentsAsync(DoctorProfile doctor, IReadOnlyCollection<int> ids)
+    {
+        var known = await db.Treatments.Where(t => ids.Contains(t.Id)).Select(t => t.Id).ToListAsync();
+        doctor.Treatments.RemoveAll(t => !known.Contains(t.TreatmentId));
+        foreach (var id in known.Where(id => doctor.Treatments.All(t => t.TreatmentId != id)))
+            doctor.Treatments.Add(new DoctorTreatment { TreatmentId = id });
+        await db.SaveChangesAsync();
+    }
+
+    /// <summary>A reviewer's decision: exactly the ticked treatments are confirmed.</summary>
+    public async Task ConfirmTreatmentsAsync(DoctorProfile doctor, IReadOnlyCollection<int> ids)
+    {
+        var known = await db.Treatments.Where(t => ids.Contains(t.Id)).Select(t => t.Id).ToListAsync();
+        foreach (var t in doctor.Treatments) t.Confirmed = known.Contains(t.TreatmentId);
+        foreach (var id in known.Where(id => doctor.Treatments.All(t => t.TreatmentId != id)))
+            doctor.Treatments.Add(new DoctorTreatment { TreatmentId = id, Confirmed = true });
+        await db.SaveChangesAsync();
+    }
 
     public async Task<Clinic> ClinicAsync(string name, string city)
     {

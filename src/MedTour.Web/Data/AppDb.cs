@@ -29,6 +29,7 @@ public class AppDb(DbContextOptions<AppDb> options) : IdentityDbContext<AppUser>
         b.Entity<Setting>().HasKey(s => s.Key);
         b.Entity<DoctorProfile>().HasIndex(d => d.UserId).IsUnique();
         b.Entity<DoctorProfile>().HasMany(d => d.Clinics).WithMany(c => c.Doctors);
+        b.Entity<DoctorTreatment>().HasKey(t => new { t.DoctorProfileId, t.TreatmentId });
         b.Entity<LoginCode>().HasIndex(c => c.UserId);
         b.Entity<PatientCase>().HasIndex(c => c.Code).IsUnique();
         b.Entity<VideoCall>().HasOne(v => v.Doctor).WithMany().HasForeignKey(v => v.DoctorProfileId).OnDelete(DeleteBehavior.Restrict);

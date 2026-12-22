@@ -47,6 +47,37 @@ public class GoogleTests
     }
 
     [Fact]
+    public async Task A_Gmail_staff_member_gets_no_password_link_once_Google_is_set_up()
+    {
+        using var app = new App();
+        using var withGoogle = app.WithWebHostBuilder(b => b.UseSetting("Google:ClientId", "id").UseSetting("Google:ClientSecret", "secret"));
+        var admin = new Browser(withGoogle.CreateClient(new() { AllowAutoRedirect = false }));
+        var outbox = withGoogle.Services.GetRequiredService<OutboxEmailSender>();
+        await admin.PostAsync("/Account/StaffSignIn", new() { ["email"] = App.AdminEmail, ["password"] = App.Password });
+        var code = System.Text.RegularExpressions.Regex.Match(outbox.Messages.Last(m => m.Body.Contains("Your code")).Body, @"\d{6}").Value;
+        await admin.PostAsync("/Account/Code", new() { ["code"] = code });
+
+        foreach (var (name, email) in new[] { ("Gee", "gee@gmail.com"), ("Other", "other@clinic.test") })
+            await admin.PostAsync("/Admin/Users?handler=Add", new() { ["name"] = name, ["email"] = email, ["role"] = Roles.Coordinator }, "/Admin/Users");
+        var invite = Assert.Single(outbox.Messages, m => m.To == "gee@gmail.com");
+        Assert.Contains("Sign in with Google", invite.Body);
+        Assert.DoesNotContain("SetPassword", invite.Body);
+        Assert.Contains("SetPassword", Assert.Single(outbox.Messages, m => m.To == "other@clinic.test").Body);
+
+        using var scope = withGoogle.Services.CreateScope();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>();
+        var gmail = (await users.FindByEmailAsync("gee@gmail.com"))!;
+        var page = await admin.HtmlAsync("/Admin/Users");
+        Assert.DoesNotContain($"handler=Reset&id={gmail.Id}", page);
+        Assert.DoesNotContain($"/Admin/Users/{gmail.Id}?handler=Reset", page);
+        Assert.Contains("Send password link", page);
+        Assert.Contains($"data-confirm=\"Disable Gee (gee@gmail.com)?", page);
+        Assert.Contains("/confirm.js", page);
+        var refused = await admin.PostAsync($"/Admin/Users?handler=Reset&id={gmail.Id}", new(), "/Admin/Users");
+        Assert.Equal(HttpStatusCode.NotFound, refused.StatusCode);
+    }
+
+    [Fact]
     public async Task The_button_appears_only_when_Google_is_set_up()
     {
         using var plain = new App();

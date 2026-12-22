@@ -40,6 +40,7 @@ public class DoctorProfile
     public string TimeZone { get; set; } = "";
     public List<CallHours> CallHours { get; set; } = [];
     public List<Clinic> Clinics { get; set; } = [];
+    public List<DoctorTreatment> Treatments { get; set; } = [];
     public List<DoctorDocument> Documents { get; set; } = [];
     public List<DoctorReview> Reviews { get; set; } = [];
 }
@@ -138,6 +139,15 @@ public class Treatment
     public string? PhotoStoredName { get; set; }
     public string? PhotoContentType { get; set; }
     public bool Published { get; set; } = true;
+}
+
+/// <summary>A treatment a doctor says they perform. It is shown only once a reviewer has confirmed it.</summary>
+public class DoctorTreatment
+{
+    public int DoctorProfileId { get; set; }
+    public int TreatmentId { get; set; }
+    public Treatment Treatment { get; set; } = null!;
+    public bool Confirmed { get; set; }
 }
 
 /// <summary>A weekly period, in the doctor's own time zone, when video calls can be booked.</summary>

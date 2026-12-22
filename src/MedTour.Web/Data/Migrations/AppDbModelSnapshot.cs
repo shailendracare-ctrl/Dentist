@@ -539,6 +539,24 @@ namespace MedTour.Web.Data.Migrations
                     b.ToTable("DoctorReviews");
                 });
 
+            modelBuilder.Entity("MedTour.Web.Data.DoctorTreatment", b =>
+                {
+                    b.Property<int>("DoctorProfileId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("TreatmentId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("Confirmed")
+                        .HasColumnType("bit");
+
+                    b.HasKey("DoctorProfileId", "TreatmentId");
+
+                    b.HasIndex("TreatmentId");
+
+                    b.ToTable("DoctorTreatment");
+                });
+
             modelBuilder.Entity("MedTour.Web.Data.FormQuestion", b =>
                 {
                     b.Property<int>("Id")
@@ -1211,6 +1229,23 @@ namespace MedTour.Web.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("MedTour.Web.Data.DoctorTreatment", b =>
+                {
+                    b.HasOne("MedTour.Web.Data.DoctorProfile", null)
+                        .WithMany("Treatments")
+                        .HasForeignKey("DoctorProfileId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("MedTour.Web.Data.Treatment", "Treatment")
+                        .WithMany()
+                        .HasForeignKey("TreatmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Treatment");
+                });
+
             modelBuilder.Entity("MedTour.Web.Data.FormQuestion", b =>
                 {
                     b.HasOne("MedTour.Web.Data.Treatment", "Treatment")
@@ -1340,6 +1375,8 @@ namespace MedTour.Web.Data.Migrations
                     b.Navigation("Documents");
 
                     b.Navigation("Reviews");
+
+                    b.Navigation("Treatments");
                 });
 
             modelBuilder.Entity("MedTour.Web.Data.PatientCase", b =>

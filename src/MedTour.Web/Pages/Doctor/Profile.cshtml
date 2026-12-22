@@ -16,6 +16,18 @@
     </form>
 </div>
 <div class="card">
+    <h2>Treatments you perform</h2>
+    <form method="post" asp-page-handler="Treatments">
+        @foreach (var t in Model.Choices)
+        {
+            var mine = Model.Ticked.FirstOrDefault(x => x.TreatmentId == t.Id);
+            <label><input type="checkbox" name="treatments" value="@t.Id" checked="@(mine is not null)" />@t.Name (@t.Specialty)
+                @if (mine is not null) { <span class="tag">@(mine.Confirmed ? "Confirmed" : "Waiting for confirmation")</span> }</label>
+        }
+        @if (Model.Choices.Count == 0) { <p class="mut">No treatments are listed yet.</p> } else { <button class="alt">Save treatments</button> }
+    </form>
+</div>
+<div class="card">
     <h2>Clinics</h2>
     @foreach (var c in Model.Clinics) { <div>@c.Name, @c.City</div> }
     <form method="post" asp-page-handler="Clinic" class="row">

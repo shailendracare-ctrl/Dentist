@@ -11,7 +11,7 @@
         <label>Role<select name="role"><option>@Roles.Coordinator</option><option>@Roles.Admin</option></select></label>
         <button>Add user</button>
     </form>
-    <p class="mut">They get an email link to choose a password. With a Gmail or Google Workspace address they can also sign in with Google, once that is set up.</p>
+    <p class="mut">Gmail addresses sign in with Google and are emailed the sign-in page. Others are emailed a link to choose a password.</p>
 </div>
 <div class="card scroll">
     <table>
@@ -22,8 +22,8 @@
                 <td>@u.FullName<div class="mut">@u.Email @(u.Disabled ? "(disabled)" : "")</div></td>
                 <td>@role</td>
                 <td>
-                    <form method="post" asp-page-handler="Toggle" asp-route-id="@u.Id"><button class="link">@(u.Disabled ? "Enable" : "Disable")</button></form>
-                    @if (role != Roles.Patient)
+                    <form method="post" asp-page-handler="Toggle" asp-route-id="@u.Id"><button class="link" data-confirm="@(u.Disabled ? null : $"Disable {u.FullName} ({u.Email})? They will not be able to sign in until you enable them again.")">@(u.Disabled ? "Enable" : "Disable")</button></form>
+                    @if (role != Roles.Patient && !Model.UsesGoogle(u.Email))
                     {
                         <form method="post" asp-page-handler="Reset" asp-route-id="@u.Id"><button class="link">Send password link</button></form>
                     }
@@ -41,3 +41,4 @@
         }
     </table>
 </div>
+<script src="~/confirm.js" asp-append-version="true" defer></script>

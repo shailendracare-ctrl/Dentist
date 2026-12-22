@@ -88,6 +88,12 @@ public class CaseModel(CaseService cases, ShortlistService shortlists, CallServi
         return RedirectToPage(new { code });
     }
 
+    private static string Performs(DoctorProfile d)
+    {
+        var names = d.Treatments.Where(t => t.Confirmed).Select(t => t.Treatment.Name).Order().ToList();
+        return names.Count == 0 ? "" : ": " + string.Join(", ", names);
+    }
+
     private async Task<bool> LoadAsync(string code)
     {
         var found = await cases.WithDetails().SingleOrDefaultAsync(c => c.Code == code);
@@ -96,9 +102,10 @@ public class CaseModel(CaseService cases, ShortlistService shortlists, CallServi
         FormChoices = await forms.AvailableAsync();
         if (CallService.CanBook(Case)) Slots = await calls.FreeSlotsAsync(ShortlistService.Chosen(Case)!.Doctor);
         Doctors = [.. (await db.Doctors.Include(d => d.User).Include(d => d.Clinics)
+                .Include(d => d.Treatments).ThenInclude(t => t.Treatment)
                 .Where(d => d.Status == DoctorStatus.Approved && !d.User.Disabled).ToListAsync())
             .OrderBy(d => d.User.FullName)
-            .Select(d => new SelectListItem($"{d.User.FullName}, {d.Specialty} ({string.Join("; ", d.Clinics.Select(c => c.City))})", d.Id.ToString()))];
+            .Select(d => new SelectListItem($"{d.User.FullName}, {d.Specialty} ({string.Join("; ", d.Clinics.Select(c => c.City))}){Performs(d)}", d.Id.ToString()))];
         return true;
     }
 }
