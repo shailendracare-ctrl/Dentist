@@ -106,3 +106,6 @@ html { scroll-padding:80px 0 70px; }
 fieldset { border:1px solid #d7dde3; border-radius:8px; padding:8px 14px; margin:0 0 12px; }
 fieldset[hidden] { display:none; }
 .info { white-space:pre-line; }
+.entry { border-top:1px solid var(--line); padding:10px 0; }
+.entry summary { cursor:pointer; margin-bottom:8px; }
+.entry .thumb { flex:none; width:80px; height:50px; object-fit:cover; }

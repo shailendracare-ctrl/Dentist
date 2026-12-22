@@ -1,0 +1,35 @@
+@model EstablishmentRow
+@{ var e = Model.Item; var add = e is null; var what = Model.Kind switch { PartnerKind.Hotel => "hotel", PartnerKind.TravelAgency => "travel agency", _ => "clinic" }; }
+<div class="entry">
+    @if (e is not null)
+    {
+        <p class="row">
+            @if (Model.PhotoUrl is not null) { <img class="thumb" src="@Model.PhotoUrl" alt="@e.Name" width="80" height="50" /> }
+            <span><strong>@e.Name</strong>, @e.City
+                <span class="mut">@string.Join(" · ", new[] { e.Address, e.ContactPerson, e.Phone, e.Email, e is Partner { OperatingCities.Length: > 0 } a ? "Operates in " + a.OperatingCities : "" }.Where(x => x.Length > 0))</span></span>
+        </p>
+    }
+    <details>
+        <summary>@(add ? "Add " + what : "Edit " + e!.Name)</summary>
+        <form method="post" asp-page="Directory" asp-page-handler="@Model.Handler" asp-route-id="@Model.Id" asp-route-kind="@Model.Kind" enctype="multipart/form-data">
+            <label>Name<input name="name" maxlength="150" required value="@e?.Name" /></label>
+            <label>City<input name="city" maxlength="100" required value="@e?.City" /></label>
+            <label>Address<input name="address" maxlength="300" value="@e?.Address" /></label>
+            <label>Contact person<input name="contactPerson" maxlength="100" value="@e?.ContactPerson" /></label>
+            <label>Phone<input name="phone" type="tel" maxlength="30" value="@e?.Phone" /></label>
+            <label>Email<input name="email" type="email" maxlength="200" value="@e?.Email" /></label>
+            @if (Model.Kind == PartnerKind.TravelAgency)
+            {
+                <label>Operating cities, separated by commas<input name="operatingCities" maxlength="500" value="@((e as Partner)?.OperatingCities)" /></label>
+            }
+            <label>@(Model.PhotoUrl is null ? "Photo" : "New photo") (JPG or PNG)<input type="file" name="photo" accept=".jpg,.jpeg,.png" /></label>
+            <button class="@(add ? null : "alt")">@(add ? "Add " + what : "Save")</button>
+        </form>
+    </details>
+    @if (e is not null)
+    {
+        <form method="post" asp-page="Directory" asp-page-handler="@Model.RemoveHandler" asp-route-id="@Model.Id">
+            <button class="link" data-confirm="Remove @e.Name? This cannot be undone.@Model.Warning">Remove</button>
+        </form>
+    }
+</div>

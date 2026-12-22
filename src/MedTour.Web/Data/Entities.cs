@@ -45,12 +45,15 @@ public class DoctorProfile
     public List<DoctorReview> Reviews { get; set; } = [];
 }
 
-public class Clinic
+public class Clinic : IEstablishment
 {
     public int Id { get; set; }
     public string Name { get; set; } = "";
     public string City { get; set; } = "";
     public string Address { get; set; } = "";
+    public string ContactPerson { get; set; } = "";
+    public string Phone { get; set; } = "";
+    public string Email { get; set; } = "";
     public string? PhotoStoredName { get; set; }
     public string? PhotoContentType { get; set; }
     public List<DoctorProfile> Doctors { get; set; } = [];
@@ -82,12 +85,34 @@ public class DoctorReview
 
 public enum PartnerKind { Hotel, TravelAgency }
 
-public class Partner
+/// <summary>The details a clinic, a hotel and a travel agency all carry.</summary>
+public interface IEstablishment
+{
+    string Name { get; set; }
+    string City { get; set; }
+    string Address { get; set; }
+    string ContactPerson { get; set; }
+    string Phone { get; set; }
+    string Email { get; set; }
+    string? PhotoStoredName { get; set; }
+    string? PhotoContentType { get; set; }
+}
+
+public class Partner : IEstablishment
 {
     public int Id { get; set; }
     public PartnerKind Kind { get; set; }
     public string Name { get; set; } = "";
     public string City { get; set; } = "";
+    public string Address { get; set; } = "";
+    public string ContactPerson { get; set; } = "";
+    public string Phone { get; set; } = "";
+    public string Email { get; set; } = "";
+    public string? PhotoStoredName { get; set; }
+    public string? PhotoContentType { get; set; }
+    /// <summary>Travel agencies only: the cities they work in, separated by commas.</summary>
+    public string OperatingCities { get; set; } = "";
+    /// <summary>The single "email or phone" field used before; its value was copied to Phone or Email.</summary>
     public string Contact { get; set; } = "";
 }
 

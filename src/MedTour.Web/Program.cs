@@ -144,6 +144,9 @@ app.MapGet("/media/doctor/{id:int}", async (int id, AppDb db, DocumentStore stor
 app.MapGet("/media/clinic/{id:int}", async (int id, AppDb db, DocumentStore store) =>
     await db.Clinics.FindAsync(id) is { PhotoStoredName: { } name, PhotoContentType: { } type }
         ? Results.File(store.Open(name), type) : Results.NotFound());
+app.MapGet("/media/partner/{id:int}", async (int id, AppDb db, DocumentStore store) =>
+    await db.Partners.FindAsync(id) is { PhotoStoredName: { } name, PhotoContentType: { } type }
+        ? Results.File(store.Open(name), type) : Results.NotFound()).RequireAuthorization(p => p.RequireRole(Roles.Admin));
 app.MapGet("/media/treatment/{id:int}", async (int id, AppDb db, DocumentStore store) =>
     await db.Treatments.FindAsync(id) is { PhotoStoredName: { } name, PhotoContentType: { } type }
         ? Results.File(store.Open(name), type) : Results.NotFound());

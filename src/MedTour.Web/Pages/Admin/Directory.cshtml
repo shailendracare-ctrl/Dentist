@@ -12,31 +12,27 @@
         }
     </table>
 </div>
+
 <div class="card">
     <h2>Clinics</h2>
+    <p class="mut">Visitors see the name, city, address and photo. The contact details are for your team only.</p>
     @foreach (var c in Model.Clinics)
     {
-        <form method="post" asp-page-handler="ClinicDetails" asp-route-id="@c.Id" enctype="multipart/form-data" class="row">
-            <div>@c.Name, @c.City @if (c.PhotoStoredName is not null) { <img class="thumb" src="/media/clinic/@c.Id" alt="@c.Name" width="80" height="50" /> }</div>
-            <label>Address<input name="address" maxlength="300" value="@c.Address" /></label>
-            <label>Photo (JPG or PNG)<input type="file" name="photo" accept=".jpg,.jpeg,.png" /></label>
-            <button class="alt">Save</button>
-        </form>
+        var warning = c.Doctors.Count == 0 ? "" : $" {c.Doctors.Count} doctor(s) listed here will lose this clinic.";
+        <partial name="_Establishment" model='new EstablishmentRow(c, c.Id, "Clinic", "RemoveClinic", null, c.PhotoStoredName is null ? null : $"/media/clinic/{c.Id}?v={c.PhotoStoredName}", warning)' />
     }
-    <form method="post" asp-page-handler="Clinic" class="row">
-        <label>Name<input name="name" maxlength="150" required /></label>
-        <label>City<input name="city" maxlength="100" required /></label>
-        <button>Add clinic</button>
-    </form>
+    <partial name="_Establishment" model='new EstablishmentRow(null, 0, "Clinic", "", null, null, "")' />
 </div>
-<div class="card">
-    <h2>Hotels and travel agencies</h2>
-    @foreach (var p in Model.Partners) { <div>@p.Name, @p.City <span class="mut">@p.Kind &middot; @p.Contact</span></div> }
-    <form method="post" asp-page-handler="Partner" class="row">
-        <label>Type<select name="kind" asp-items="Html.GetEnumSelectList<PartnerKind>()"></select></label>
-        <label>Name<input name="name" maxlength="150" required /></label>
-        <label>City<input name="city" maxlength="100" required /></label>
-        <label>Email or phone<input name="contact" maxlength="200" required /></label>
-        <button>Add partner</button>
-    </form>
-</div>
+
+@foreach (var (kind, title) in new[] { (PartnerKind.Hotel, "Hotels"), (PartnerKind.TravelAgency, "Travel agencies") })
+{
+    <div class="card">
+        <h2>@title</h2>
+        @foreach (var p in Model.Partners.Where(p => p.Kind == kind))
+        {
+            <partial name="_Establishment" model='new EstablishmentRow(p, p.Id, "Partner", "RemovePartner", kind, p.PhotoStoredName is null ? null : $"/media/partner/{p.Id}?v={p.PhotoStoredName}", "")' />
+        }
+        <partial name="_Establishment" model='new EstablishmentRow(null, 0, "Partner", "", kind, null, "")' />
+    </div>
+}
+<script src="~/confirm.js" asp-append-version="true" defer></script>
