@@ -187,7 +187,7 @@
         }
     }
     @if (c.State != CaseState.Closed) { <partial name="_SendForm" model="Model.FormChoices" /> }
-    @if (Model.FormChoices.Count == 0) { <p class="mut">No forms yet. Build one under <a asp-page="/Staff/Forms">Forms</a>.</p> }
+    @if (Model.FormChoices.Count == 0) { <p class="mut">No forms yet. Build one under <a asp-page="/Staff/Forms">Treatment forms</a>.</p> }
 </div>
 <div class="card">
     <h2>Enquiry</h2>

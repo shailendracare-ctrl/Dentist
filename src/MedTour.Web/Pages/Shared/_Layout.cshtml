@@ -28,7 +28,7 @@
         @if (!front && (User.IsInRole(Roles.Admin) || User.IsInRole(Roles.Coordinator)))
         {
             <a asp-page="/Staff/Index">Cases</a>
-            <a asp-page="/Staff/Forms">Forms</a>
+            <a asp-page="/Staff/Forms">Treatment forms</a>
             <a asp-page="/Review/Index">Doctor reviews</a>
         }
         @if (!front && User.IsInRole(Roles.Doctor))

@@ -24,7 +24,7 @@ public class BusinessSettings(AppDb db)
     public static readonly SettingDef ReplyHours = new("ReplyHours", "Expected reply time (hours)", 24, 1, 240, true);
     public static readonly SettingDef EnquiriesPerDay = new("EnquiriesPerDay", "Enquiries accepted from one email address in a day", 3, 1, 20, true);
     public static readonly SettingDef MaxReportsPerCase = new("MaxReportsPerCase", "Files per application", 30, 1, 200, true);
-    public static readonly SettingDef MaxFormQuestions = new("MaxFormQuestions", "Extra questions on one treatment's enquiry form", 20, 1, 50, true);
+    public static readonly SettingDef MaxFormQuestions = new("MaxFormQuestions", "Extra questions on one treatment's form", 20, 1, 50, true);
     public static readonly SettingDef CallMinutes = new("CallMinutes", "Video call length (minutes)", 30, 10, 120, true);
     public static readonly SettingDef CallGapMinutes = new("CallGapMinutes", "Free time after each call (minutes)", 10, 0, 60, true);
     public static readonly SettingDef CallDaysAhead = new("CallDaysAhead", "How far ahead calls can be booked (days)", 14, 1, 60, true);

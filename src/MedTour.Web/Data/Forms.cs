@@ -3,7 +3,7 @@ namespace MedTour.Web.Data;
 /// <summary>Stored as a number: add new kinds at the end only.</summary>
 public enum QuestionKind { ShortText, LongText, Choice, YesNo, Information, File }
 
-/// <summary>A question the coordinator adds to the enquiry form for one treatment.</summary>
+/// <summary>A question the coordinator adds to the form for one treatment.</summary>
 public class FormQuestion
 {
     public int Id { get; set; }
